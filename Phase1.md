@@ -1,4 +1,4 @@
-# 3813ICT Phase 1
+# Phase 1
 
 **Name:** Benjamin Sundell Frivoll
 **Snumber:** 
