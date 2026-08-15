@@ -18,6 +18,68 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ## 3. Functional Requirements
 
+### 3.1 Roles and Accounts
+
+| ID | Requirement |
+| ---- | ------------- |
+| FR1 | Three roles exist: Regular User, Group Admin, Super Admin |
+| FR2 | Exactly one Super Admin exists in the system |
+| FR3 | Users self-register; accounts cannot be created directly by an admin |
+| FR4 | Users can edit all profile fields except mail |
+| FR5 | Profiles are private; no public view exists |
+| FR6 | A username is optional |
+| FR7 | Regular users cannot directly contact the Super Admin |
+| FR8 | Super Admin can permanently ban/delete a user, but only in response to a Group Admin's request |
+| FR9 | A permanent ban is hard delete; the associated email can never be used again |
+| FR10 | Super Admin can view all accounts, including permanently banned ones |
+
+### 3.2 Groups and Group Admins
+
+| ID | Requirement |
+| ---- | ------------- |
+| FR11 | A group must always have at least one Group Admin |
+| FR12 | Groups are created only via: user request -> Super Admin approval |
+| FR13 | Groups are deleted only via: Group Admin request -> Super Admin action |
+| FR14 | Group Admin can edit group name, description, age limit and colour theme at any time without a request |
+| FR15 | A group has a minimum age limit; it does not have a profile picture |
+| FR16 | Colour theme set at group level applies to all rooms within it |
+| FR17 | Raising a group's age limit automatically removes existing members who no longer meet it |
+| FR18 | Users can see all groups regardless of age, but are rejected if they try to join one they don't qualify for |
+| FR19 | An existing Group Admin can promote any group member to Group Admin |
+| FR20 | If multiple Group Admins exist, any one can demote another (group must have >= 1 Admin) |
+| FR21 | A Group Admin can step down only if another admin in promoted first |
+| FR22 | No limit on how many groups a singe user can administer |
+| FR23 | Group Admin can view full member list and banned-user list for their own group only |
+| FR24 | Group Admin can remove/kick a member without deleting their account; can also permanently ban a user from their specific group |
+
+### 3.3 Channels / Chat rooms
+
+| ID | Requirement |
+| ---- | ------------- |
+| FR25 | A group may have zero or unlimited chat rooms |
+| FR26 | Regular users propose new channels; Group Admin approves or rejects |
+| FR27 | Rejected channel requests must include a reason |
+| FR28 | Requests cannot be cancelled once submitted |
+| FR29 | Users can view their own pending requests and history of past rejected requests |
+| FR30 | Group Admin can edit/rename an existing chat room |
+| FR31 | A chat room inherits its parent  group's colour theme |
+
+### 3.3 Real Time Chat Behaviour
+
+| ID | Requirement |
+| ---- | ------------- |
+| FR32 | A user in a room can see a list of all users currently in that room |
+| FR33 | Users receive a join/leave notification while present in a room |
+| FR34 | A Group Admin is visibly indicated as Admin while chatting in their group |
+
+### 3.4 Moderation and Audit
+| ID | Requirement |
+| ---- | ------------- |
+| FR35 | Super Admin cannot ban a user directly without a prior report/request |
+| FR36 | Super Admin cannot self-approve their own moderation actions |
+| FR37 | Super Admin has an audit log page, filterable by type and sorted by date |
+
+
 ## 4. Data Structures
 
 ## 5. Angular Architecture
