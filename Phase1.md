@@ -1,7 +1,7 @@
 # Phase 1
 
 **Name:** Benjamin Sundell Frivoll
-**Snumber:** 
+**Snumber:** s5491845
 **Workshop time:** 
 
 ## 1. Overview
