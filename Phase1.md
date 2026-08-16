@@ -82,6 +82,37 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ## 4. Data Structures
 
+**User**
+```json
+{
+  "id": "string (unique)",
+  "username": "string",
+  "password": "string",
+  "role": "string",
+  "groups": ["groupId1", "groupId2"]
+}
+```
+
+**Group**
+```json
+{
+  "id": "string (unique)",
+  "name": "string",¨
+  "channels": ["channelId1", "channelId2"],
+  "members": ["memberId1", "memberId2"]
+}
+```
+
+**Channel**
+```json
+{
+  "id": "string (unique)",
+  "name": "string",
+  "groupId": "string",
+  "members": ["userId1", "userId2"]
+}
+```
+
 ## 5. Angular Architecture
 
 ## 6. Server Endpoints
