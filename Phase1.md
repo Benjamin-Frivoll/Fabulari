@@ -97,7 +97,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 ```json
 {
   "id": "string (unique)",
-  "name": "string",¨
+  "name": "string",
   "channels": ["channelId1", "channelId2"],
   "members": ["memberId1", "memberId2"]
 }
@@ -115,6 +115,44 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ## 5. Angular Architecture
 
+**Components**
+- `LoginComponent` - handles username/password authentication
+- `DashboardComponent` - main view after login, layout differs by role
+- `AdminPanelComponent` - user/group/channel management (admin only)
+- `UserListComponent` - displays and manages users
+- `GroupListComponent` - displays and manages groups
+- `ChannelListComponent` - displays and manages channels
+
+**Services**
+- `AuthService` - handles login/logout, stores current user session
+- `UserService` - CRUD operations on users via the backend API
+- `GroupService` - CRUD operations on groups
+- `ChannelService` - CRUD operations on channels
+
+**Models**
+- `user.model.ts`, `group.model.ts`, `channel.model.ts` - Typescript interfaces matching the JSON data structure above
+
+**Routes**
+- `/login` -> LoginComponent
+- `/dashboard` -> DashboardComponent (auth guard)
+- `/admin` -> AdminPanelComponent (auth guard, admin role only)
+
 ## 6. Server Endpoints
 
+| Method | Route | Description |
+|--------|-------|--------------|
+| POST | /api/login | Authenticate user, return user object/session |
+| GET | /api/users/ | Get all users |
+| POST | /api/users | Create a new user |
+| PUT | /api/users/:id | Update a user (e.g role change) |
+| DELETE | /api/users/:id | Delete a user |
+| GET | /api/groups | Get all groups |
+| POST | /api/groups | Create a new group |
+| DELETE | /api/groups/:id | Delete a group |
+| GET | /api/channels | Get all channels |
+| POST | /api/channels | Create a new channel |
+| DELETE | /api/channels/:id | Delete a channel |
+
 ## 7. Design Documents / Storyboards
+
+
