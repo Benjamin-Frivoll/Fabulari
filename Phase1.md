@@ -108,6 +108,18 @@ Commits are made frequently and in small logical increments. This is done to mak
 }
 ```
 
+***GroupRequest***
+```json
+{
+  "id": "string (unique)",
+  "groupName": "string",
+  "groupId": "string",
+  "requestedBy": "userId",
+  "status": "string (pending | approved | rejected)",
+  "reason": "string"
+}
+```
+
 **Channel**
 ```json
 {
@@ -115,6 +127,18 @@ Commits are made frequently and in small logical increments. This is done to mak
   "name": "string",
   "groupId": "string",
   "members": ["userId1", "userId2"]
+}
+```
+
+***ChannelRequest***
+```json
+{
+  "id": "string (unique)",
+  "channelName": "string",
+  "groupId": "string",
+  "requestedBy": "userId",
+  "status": "string (pending | approved | rejected)",
+  "reason": "string"
 }
 ```
 
@@ -168,3 +192,8 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ### Register View
 ![Chat room wireframe](./design-docs/register-wireframe.png)
+
+### Dashboard
+![Dashboard wireframe](./design-docs/dashboard-wireframe.png)
+
+Clicking a rejected request's status reveals the rejection reason.
