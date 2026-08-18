@@ -98,8 +98,13 @@ Commits are made frequently and in small logical increments. This is done to mak
 {
   "id": "string (unique)",
   "name": "string",
+  "description": "string",
+  "ageLimit": "number",
+  "colourTheme": "string",
   "channels": ["channelId1", "channelId2"],
-  "members": ["memberId1", "memberId2"]
+  "admins": ["userId1", "userId2"],
+  "members": ["memberId1", "memberId2"],
+  "bannedMembers": ["userId3"]
 }
 ```
 
@@ -155,4 +160,5 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ## 7. Design Documents / Storyboards
 
-
+### Chat Room View
+![Chat room wireframe](./design-docs/chatroom-wireframe.png)
