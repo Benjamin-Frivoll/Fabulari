@@ -162,3 +162,9 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ### Chat Room View
 ![Chat room wireframe](./design-docs/chatroom-wireframe.png)
+
+### Login View
+![Chat room wireframe](./design-docs/login-wireframe.png)
+
+### Register View
+![Chat room wireframe](./design-docs/register-wireframe.png)
