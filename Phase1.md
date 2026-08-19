@@ -110,15 +110,15 @@ Commits are made frequently and in small logical increments. This is done to mak
 }
 ```
 
-***GroupRequest***
+**GroupRequest**
 ```json
 {
   "id": "string (unique)",
   "groupName": "string",
-  "groupId": "string",
   "requestedBy": "userId",
   "status": "string (pending | approved | rejected)",
-  "reason": "string"
+  "reason": "string",
+  "approvedGroupId": "string (nullable, set when approved)"
 }
 ```
 
@@ -144,6 +144,18 @@ Commits are made frequently and in small logical increments. This is done to mak
 }
 ```
 
+**AuditLogEntry**
+```json
+{
+  "id": "string (unique)",
+  "type": "string (e.g. 'group_created', 'user_banned', 'group_deleted')",
+  "actor": "userId",
+  "target": "string",
+  "details": "string",
+  "timestamp": "ISO date string"
+}
+```
+
 ## 5. Angular Architecture
 
 **Components**
@@ -153,9 +165,6 @@ Commits are made frequently and in small logical increments. This is done to mak
 - `ChatRoomComponent` - real time chat view, display chat, user list join/leave notification and admin badge where applicable
 - `GroupAdminComponent` - manages view for group admin: member list, channel requests group settings and banned users list
 - `SuperAdminComponent` - manages view for super admin: pending group creation requests, audit logs, permanently banned list
-- `UserListComponent` - displays and manages users
-- `GroupListComponent` - displays and manages groups
-- `ChannelListComponent` - displays and manages channels
 - `GroupRequestComponent` - form for user to submit new group creation request
 - `ProfileComponent` - user account settings: view email, edit username, edit password, view/leave current group and channel memberships
 
@@ -178,7 +187,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 - `/dashboard/group/:groupId/admin` -> GroupAdminComponent (auth guard, group admin guard)
 - `/dashboard/group-request` -> GroupRequestComponent (auth guard)
 - `/superadmin` -> SuperAdminComponent (auth guard, super admin guard)
-- `profile` -> ProfileComponent (auth guard) 
+- `/profile` -> ProfileComponent (auth guard) 
 
 ## 6. Server Endpoints
 
