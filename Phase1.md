@@ -30,7 +30,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 | FR6 | A username is optional |
 | FR7 | Regular users cannot directly contact the Super Admin |
 | FR8 | Super Admin can permanently ban/delete a user, but only in response to a Group Admin's request |
-| FR9 | A permanent ban is hard delete; the associated email can never be used again |
+| FR9 | A permanent ban is a soft delete; the account is deactivated and the associated email can never be used again |
 | FR10 | Super Admin can view all accounts, including permanently banned ones |
 
 ### 3.2 Groups and Group Admins
@@ -72,7 +72,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 | FR33 | Users receive a join/leave notification while present in a room |
 | FR34 | A Group Admin is visibly indicated as Admin while chatting in their group |
 
-### 3.4 Moderation and Audit
+### 3.5 Moderation and Audit
 | ID | Requirement |
 | ---- | ------------- |
 | FR35 | Super Admin cannot ban a user directly without a prior report/request |
