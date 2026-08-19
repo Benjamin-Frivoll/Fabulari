@@ -47,8 +47,8 @@ Commits are made frequently and in small logical increments. This is done to mak
 | FR18 | Users can see all groups regardless of age, but are rejected if they try to join one they don't qualify for |
 | FR19 | An existing Group Admin can promote any group member to Group Admin |
 | FR20 | If multiple Group Admins exist, any one can demote another (group must have >= 1 Admin) |
-| FR21 | A Group Admin can step down only if another admin in promoted first |
-| FR22 | No limit on how many groups a singe user can administer |
+| FR21 | A Group Admin can step down only if another admin is promoted first |
+| FR22 | No limit on how many groups a single user can administer |
 | FR23 | Group Admin can view full member list and banned-user list for their own group only |
 | FR24 | Group Admin can remove/kick a member without deleting their account; can also permanently ban a user from their specific group |
 
@@ -62,7 +62,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 | FR28 | Requests cannot be cancelled once submitted |
 | FR29 | Users can view their own pending requests and history of past rejected requests |
 | FR30 | Group Admin can edit/rename an existing chat room |
-| FR31 | A chat room inherits its parent  group's colour theme |
+| FR31 | A chat room inherits its parent group's colour theme |
 
 ### 3.4 Real Time Chat Behaviour
 
@@ -116,6 +116,9 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 {
   "id": "string (unique)",
   "groupName": "string",
+  "description": "string",
+  "ageLimit": "number",
+  "colourTheme": "string",
   "requestedBy": "userId",
   "status": "string (pending | approved | rejected)",
   "reason": "string",
@@ -133,7 +136,7 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 }
 ```
 
-***ChannelRequest***
+**ChannelRequest**
 ```json
 {
   "id": "string (unique)",
@@ -220,6 +223,8 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 | GET	| /api/channel-requests |	Group Admin views channel requests for their group |
 | PUT	| /api/channel-requests/:id |	Group Admin approves/rejects a channel request (reason required if rejected) |
 | GET	| /api/audit-log |	Super Admin fetches audit log entries (filterable by type, sorted by date) |
+| POST | /api/groups/:id/delete-request | Group Admin requests deletion of their group |
+| PUT | /api/group-requests/:id/delete | Super Admin approves/rejects a group deletion request |
 
 ## 7. Design Documents / Storyboards
 
