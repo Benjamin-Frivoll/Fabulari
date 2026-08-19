@@ -182,20 +182,6 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 ## 6. Server Endpoints
 
-| Method | Route | Description |
-|--------|-------|--------------|
-| POST | /api/login | Authenticate user, return user object/session |
-| GET | /api/users/ | Get all users |
-| POST | /api/users | Create a new user |
-| PUT | /api/users/:id | Update a user (e.g role change) |
-| DELETE | /api/users/:id | Delete a user |
-| GET | /api/groups | Get all groups |
-| POST | /api/groups | Create a new group |
-| DELETE | /api/groups/:id | Delete a group |
-| GET | /api/channels | Get all channels |
-| POST | /api/channels | Create a new channel |
-| DELETE | /api/channels/:id | Delete a channel |
-
 | Method |	Route |	Description |
 |--------|-------|--------------|
 | POST |	/api/register |	Create a new user account |
