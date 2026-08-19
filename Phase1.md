@@ -126,6 +126,17 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 }
 ```
 
+**GroupDeletionRequest**
+```json
+{
+  "id": "string (unique)",
+  "groupId": "string",
+  "requestedBy": "userId",
+  "status": "string (pending | approved | rejected)",
+  "reason": "string"
+}
+```
+
 **Channel**
 ```json
 {
@@ -224,7 +235,7 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 | PUT	| /api/channel-requests/:id |	Group Admin approves/rejects a channel request (reason required if rejected) |
 | GET	| /api/audit-log |	Super Admin fetches audit log entries (filterable by type, sorted by date) |
 | POST | /api/groups/:id/delete-request | Group Admin requests deletion of their group |
-| PUT | /api/group-requests/:id/delete | Super Admin approves/rejects a group deletion request |
+| PUT | /api/group-deletion-requests/:id | Super Admin approves/rejects a group deletion request |
 
 ## 7. Design Documents / Storyboards
 
