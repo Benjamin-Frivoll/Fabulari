@@ -206,7 +206,14 @@ Clicking a rejected request's status reveals the rejection reason.
 
 Clicking reject will prompt a window where you need to formulate a reason for rejecting
 
+### Super Admin View
+![Dashboard wireframe](./design-docs/superadmin-wireframe.png)
 
+### User Settings View
+![Dashboard wireframe](./design-docs/settings-wireframe.png)
+
+If user tries to leave a group he/she is the only admin in he will get his request to leave automatically rejected. 
+Also leaving a group will also remove the channels which were in that group.
 
 
 
