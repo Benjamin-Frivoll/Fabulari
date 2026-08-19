@@ -86,10 +86,12 @@ Commits are made frequently and in small logical increments. This is done to mak
 ```json
 {
   "id": "string (unique)",
+  "email": "string (unique)",
   "username": "string",
   "password": "string",
-  "role": "string",
-  "groups": ["groupId1", "groupId2"]
+  "isSuperAdmin": "boolean",
+  "groups": ["groupId1", "groupId2"],
+  "isBanned": "boolean"
 }
 ```
 
@@ -145,26 +147,38 @@ Commits are made frequently and in small logical increments. This is done to mak
 ## 5. Angular Architecture
 
 **Components**
-- `LoginComponent` - handles username/password authentication
+- `LoginComponent` - email/password authentication form
+- `RegisterComponent` - new account creation form
 - `DashboardComponent` - main view after login, layout differs by role
-- `AdminPanelComponent` - user/group/channel management (admin only)
+- `ChatRoomComponent` - real time chat view, display chat, user list join/leave notification and admin badge where applicable
+- `GroupAdminComponent` - manages view for group admin: member list, channel requests group settings and banned users list
+- `SuperAdminComponent` - manages view for super admin: pending group creation requests, audit logs, permanently banned list
 - `UserListComponent` - displays and manages users
 - `GroupListComponent` - displays and manages groups
 - `ChannelListComponent` - displays and manages channels
+- `GroupRequestComponent` - form for user to submit new group creation request
+- `ProfileComponent` - user account settings: view email, edit username, edit password, view/leave current group and channel memberships
 
 **Services**
 - `AuthService` - handles login/logout, stores current user session
 - `UserService` - CRUD operations on users via the backend API
 - `GroupService` - CRUD operations on groups
 - `ChannelService` - CRUD operations on channels
+- `SocketService` - wraps socket.io connection, handles join/leave rooms, sending/receiving messages, and broadcasting join/leave events
+- `AuditService` - fetches and filters audit log entries
 
 **Models**
-- `user.model.ts`, `group.model.ts`, `channel.model.ts` - Typescript interfaces matching the JSON data structure above
+- `user.model.ts`, `group.model.ts`, `channel.model.ts`, `group-request.model.ts`, `channel-request.model.ts`, `audit-log-entry.model.ts` - Typescript interfaces matching the JSON data structure above
 
 **Routes**
 - `/login` -> LoginComponent
+- `/register` -> RegisterComponent
 - `/dashboard` -> DashboardComponent (auth guard)
-- `/admin` -> AdminPanelComponent (auth guard, admin role only)
+- `/dashboard/group/:groupId/channel/:channelId` -> ChatRoomComponent(auth guard, group membership guard)
+- `/dashboard/group/:groupId/admin` -> GroupAdminComponent (auth guard, group admin guard)
+- `/dashboard/group-request` -> GroupRequestComponent (auth guard)
+- `/superadmin` -> SuperAdminComponent (auth guard, super admin guard)
+- `profile` -> ProfileComponent (auth guard) 
 
 ## 6. Server Endpoints
 
@@ -181,6 +195,34 @@ Commits are made frequently and in small logical increments. This is done to mak
 | GET | /api/channels | Get all channels |
 | POST | /api/channels | Create a new channel |
 | DELETE | /api/channels/:id | Delete a channel |
+
+| Method |	Route |	Description |
+|--------|-------|--------------|
+| POST |	/api/register |	Create a new user account |
+| POST |	/api/login |	Authenticate user by email/password, return user object/session |
+| GET |	/api/users/:id |	Get a single user's profile |
+| PUT |	/api/users/:id	| Update a user's own profile (username, password) |
+| DELETE |	/api/users/:id |	Super Admin permanently deletes a user (requires prior ban request) |
+| POST |	/api/users/:id/ban-request |	Group Admin submits a request to Super Admin to permanently ban a user |
+| GET |	/api/groups	| Get all groups |
+| GET |	/api/groups/:id	| Get a single group's details |
+| PUT	| /api/groups/:id	| Group Admin updates group settings (name, description, age limit, colour) |
+| POST	| /api/groups/:id/join |	User requests to join a group (age-checked) |
+| POST	| /api/groups/:id/leave	| User leaves a group (blocked if sole admin) |
+| PUT	| /api/groups/:id/members/:userId/promote |	Group Admin promotes a member to admin |
+| PUT	| /api/groups/:id/members/:userId/demote	| Group Admin demotes another admin |
+| POST	| /api/groups/:id/members/:userId/ban	| Group Admin bans a user from this specific group |
+| POST	| /api/groups/:id/members/:userId/kick	| Group Admin removes a member without banning |
+| POST	| /api/group-requests	| User submits a request to create a new group |
+| GET	| /api/group-requests	| Super Admin views all pending group requests |
+| PUT	| /api/group-requests/:id |	Super Admin approves/rejects a group request |
+| GET	| /api/channels	| Get all channels for a given group |
+| PUT	| /api/channels/:id	| Group Admin edits/renames a channel |
+| POST	| /api/channels/:id/leave |	User leaves a channel |
+| POST	| /api/channel-requests |	User proposes a new channel |
+| GET	| /api/channel-requests |	Group Admin views channel requests for their group |
+| PUT	| /api/channel-requests/:id |	Group Admin approves/rejects a channel request (reason required if rejected) |
+| GET	| /api/audit-log |	Super Admin fetches audit log entries (filterable by type, sorted by date) |
 
 ## 7. Design Documents / Storyboards
 
