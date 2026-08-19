@@ -197,3 +197,17 @@ Commits are made frequently and in small logical increments. This is done to mak
 ![Dashboard wireframe](./design-docs/dashboard-wireframe.png)
 
 Clicking a rejected request's status reveals the rejection reason.
+
+### Group Creation View
+![Dashboard wireframe](./design-docs/group-creation-wireframe.png)
+
+### Group Admin View
+![Dashboard wireframe](./design-docs/group-admin-wireframe.png)
+
+Clicking reject will prompt a window where you need to formulate a reason for rejecting
+
+
+
+
+
+
