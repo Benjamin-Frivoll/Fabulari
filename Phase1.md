@@ -25,7 +25,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 | FR1 | Three roles exist: Regular User, Group Admin, Super Admin |
 | FR2 | Exactly one Super Admin exists in the system |
 | FR3 | Users self-register; accounts cannot be created directly by an admin |
-| FR4 | Users can edit all profile fields except mail |
+| FR4 | Users can edit all profile fields except email |
 | FR5 | Profiles are private; no public view exists |
 | FR6 | A username is optional |
 | FR7 | Regular users cannot directly contact the Super Admin |
@@ -64,7 +64,7 @@ Commits are made frequently and in small logical increments. This is done to mak
 | FR30 | Group Admin can edit/rename an existing chat room |
 | FR31 | A chat room inherits its parent  group's colour theme |
 
-### 3.3 Real Time Chat Behaviour
+### 3.4 Real Time Chat Behaviour
 
 | ID | Requirement |
 | ---- | ------------- |
@@ -94,6 +94,7 @@ Commits are made frequently and in small logical increments. This is done to mak
   "isBanned": "boolean"
 }
 ```
+A permanent ban is implemented as a soft delete: isBanned is set to true, the user's username and password are cleared, and the account is blocked from logging in. The email field is retained (but never displayed or reusable) so the system can prevent future registrations with that same email.
 
 **Group**
 ```json
@@ -193,11 +194,12 @@ Commits are made frequently and in small logical increments. This is done to mak
 
 | Method |	Route |	Description |
 |--------|-------|--------------|
+| GET | /api/users | View all accounts |
 | POST |	/api/register |	Create a new user account |
 | POST |	/api/login |	Authenticate user by email/password, return user object/session |
 | GET |	/api/users/:id |	Get a single user's profile |
 | PUT |	/api/users/:id	| Update a user's own profile (username, password) |
-| DELETE |	/api/users/:id |	Super Admin permanently deletes a user (requires prior ban request) |
+| DELETE |	/api/users/:id |	Super Admin permanently bans a user via soft delete — sets isBanned to true, clears username/password, blocks login (requires prior ban request) |
 | POST |	/api/users/:id/ban-request |	Group Admin submits a request to Super Admin to permanently ban a user |
 | GET |	/api/groups	| Get all groups |
 | GET |	/api/groups/:id	| Get a single group's details |
@@ -225,10 +227,10 @@ Commits are made frequently and in small logical increments. This is done to mak
 ![Chat room wireframe](./design-docs/chatroom-wireframe.png)
 
 ### Login View
-![Chat room wireframe](./design-docs/login-wireframe.png)
+![Login wireframe](./design-docs/login-wireframe.png)
 
 ### Register View
-![Chat room wireframe](./design-docs/register-wireframe.png)
+![Register wireframe](./design-docs/register-wireframe.png)
 
 ### Dashboard
 ![Dashboard wireframe](./design-docs/dashboard-wireframe.png)
@@ -236,21 +238,21 @@ Commits are made frequently and in small logical increments. This is done to mak
 Clicking a rejected request's status reveals the rejection reason.
 
 ### Group Creation View
-![Dashboard wireframe](./design-docs/group-creation-wireframe.png)
+![Group creation wireframe](./design-docs/group-creation-wireframe.png)
 
 ### Group Admin View
-![Dashboard wireframe](./design-docs/group-admin-wireframe.png)
+![Group admin wireframe](./design-docs/group-admin-wireframe.png)
 
 Clicking reject will prompt a window where you need to formulate a reason for rejecting
 
 ### Super Admin View
-![Dashboard wireframe](./design-docs/superadmin-wireframe.png)
+![Super admin wireframe](./design-docs/superadmin-wireframe.png)
 
 ### User Settings View
-![Dashboard wireframe](./design-docs/settings-wireframe.png)
+![Settings wireframe](./design-docs/settings-wireframe.png)
 
 If user tries to leave a group he/she is the only admin in he will get his request to leave automatically rejected. 
-Also leaving a group will also remove the channels which were in that group.
+Also leaving a group will also remove the user from channels which were in that group.
 
 
 
