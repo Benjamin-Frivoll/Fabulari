@@ -192,7 +192,7 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 - `AuditService` - fetches and filters audit log entries
 
 **Models**
-- `user.model.ts`, `group.model.ts`, `channel.model.ts`, `group-request.model.ts`, `channel-request.model.ts`, `audit-log-entry.model.ts` - Typescript interfaces matching the JSON data structure above
+- `user.model.ts`, `group.model.ts`, `channel.model.ts`, `group-request.model.ts`, `channel-request.model.ts`, `audit-log-entry.model.ts`, `group-deletion-request.model.ts` - Typescript interfaces matching the JSON data structure above
 
 **Routes**
 - `/login` -> LoginComponent
@@ -227,7 +227,7 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 | POST	| /api/group-requests	| User submits a request to create a new group |
 | GET	| /api/group-requests	| Super Admin views all pending group requests |
 | PUT	| /api/group-requests/:id |	Super Admin approves/rejects a group request |
-| GET	| /api/channels	| Get all channels for a given group |
+| GET	| /api/channels?groupId=:id	| Get all channels for a given group |
 | PUT	| /api/channels/:id	| Group Admin edits/renames a channel |
 | POST	| /api/channels/:id/leave |	User leaves a channel |
 | POST	| /api/channel-requests |	User proposes a new channel |
@@ -268,7 +268,7 @@ Clicking reject will prompt a window where you need to formulate a reason for re
 ![Settings wireframe](./design-docs/settings-wireframe.png)
 
 If user tries to leave a group he/she is the only admin in he will get his request to leave automatically rejected. 
-Also leaving a group will also remove the user from channels which were in that group.
+Also leaving a group will remove the user from channels which were in that group.
 
 
 
