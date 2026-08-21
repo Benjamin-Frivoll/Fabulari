@@ -1,3 +1,9 @@
 import { Routes } from '@angular/router';
+import { Login } from './components/login/login';
+import { Register } from './components/register/register';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+    { path: 'login', component: Login },                    //on url /login angular renders login component
+    { path: 'register', component: Register },              //same here jsut for the register path
+    { path: '', redirectTo: 'login', pathMatch: 'full' },   //if you visit localhost directly you will automatically be redirected to /login. only works when path is completely emply
+];
