@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "1ddaed86-a07d-495a-864f-f7e453153acb",
+    "email": "benjamin@gmail.com",
+    "username": "",
+    "password": "$2b$10$6U4M/qqga5zyzlfGsy5HS.WCp9aDFeRl4a.e9/OdH3T8pWbgDs0Ue",
+    "isSuperAdmin": false,
+    "groups": [],
+    "isBanned": false
+  }
+]
