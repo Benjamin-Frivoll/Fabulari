@@ -5,7 +5,9 @@
     "description": "benja land group",
     "ageLimit": 13,
     "colourTheme": "#86b110",
-    "channels": [],
+    "channels": [
+      "6b45da0b-7ae3-45a2-ad32-c5e3af561a99"
+    ],
     "admins": [
       "ccf761c9-4d5d-4448-af31-46719a25ff1a"
     ],

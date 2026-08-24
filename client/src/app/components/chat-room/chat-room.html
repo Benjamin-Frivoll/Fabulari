@@ -1,0 +1,76 @@
+<div class="chatroom-container">
+  <header class="navbar">
+    <a routerLink="/dashboard">Back to Dashboard</a>
+    <span class="navbar-title">NAVBAR</span>
+  </header>
+
+  <div class="chatroom-body">
+    <aside class="left-sidebar">
+      <div class="channel-area">
+        <h3>Channels</h3>
+        <ul>
+          @for (ch of channels; track ch.id) {
+            <li
+              [class.selected]="channel?.id === ch.id"
+              (click)="switchChannel(ch)"
+            >
+              {{ ch.name }}
+            </li>
+          }
+        </ul>
+      </div>
+
+      <div class="group-area">
+        <h3>Group</h3>
+        <p>{{ group?.name }}</p>
+        <a routerLink="/dashboard">Back to Groups</a>
+      </div>
+    </aside>
+
+    <main class="chat-area">
+      @if (channel) {
+        <h2>{{ channel.name }}</h2>
+
+        <div class="messages">
+          @for (notif of notifications; track notif.text) {
+            <div class="notification">{{ notif.text }}</div>
+          }
+
+          @for (msg of messages; track msg.text) {
+            <div class="message">
+              <span class="role-tag">{{ msg.isAdmin ? 'ADMIN' : 'USER' }}</span>
+              <strong>{{ msg.sender }}</strong>
+              <p>{{ msg.text }}</p>
+            </div>
+          }
+        </div>
+
+        <div class="message-input">
+          <input
+            type="text"
+            placeholder="Type a message..."
+            [(ngModel)]="messageText"
+            (keyup.enter)="sendMessage()"
+          />
+          <button (click)="sendMessage()">Send</button>
+        </div>
+      } @else {
+        <p>Select a channel to start chatting.</p>
+      }
+    </main>
+
+    <aside class="right-sidebar">
+      <h3>People / Member List</h3>
+      <ul>
+        @for (user of onlineUsers; track user.name) {
+          <li>
+            @if (user.isAdmin) {
+              <span class="admin-badge">ADMIN</span>
+            }
+            {{ user.name }}
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+</div>

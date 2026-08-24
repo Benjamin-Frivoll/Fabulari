@@ -40,7 +40,7 @@
           @for (channel of channels; track channel.id) {
             <li>
               {{ channel.name }}
-              <button>Enter Chat</button>
+              <a [routerLink]="['/dashboard/group', selectedGroup!.id, 'channel', channel.id]">Enter Chat</a>
             </li>
           }
         </ul>
