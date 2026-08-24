@@ -6,7 +6,8 @@
     "password": "$2b$10$NVPwaBqJlIjb4buaO/At4ekvlytGvorH24zA57PFgYbltUr8a3HEG",
     "isSuperAdmin": false,
     "groups": [
-      "a1b5d71e-ff47-4bd7-a253-0d261e146522"
+      "a1b5d71e-ff47-4bd7-a253-0d261e146522",
+      "6ee69708-94b7-482a-9177-42189fa07dc2"
     ],
     "isBanned": false
   }

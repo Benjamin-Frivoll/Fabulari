@@ -15,5 +15,20 @@
       "ccf761c9-4d5d-4448-af31-46719a25ff1a"
     ],
     "bannedMembers": []
+  },
+  {
+    "id": "6ee69708-94b7-482a-9177-42189fa07dc2",
+    "name": "Gaming group",
+    "description": "",
+    "ageLimit": 5,
+    "colourTheme": "#e62af4",
+    "channels": [],
+    "admins": [
+      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+    ],
+    "members": [
+      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+    ],
+    "bannedMembers": []
   }
 ]

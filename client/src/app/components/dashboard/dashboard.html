@@ -33,7 +33,10 @@
 
     <main class="main-content">
       @if (selectedGroup) {
-        <h2>{{ selectedGroup.name }}</h2>
+        <h2>
+          {{ selectedGroup.name }}
+          <a [routerLink]="['/dashboard/group', selectedGroup.id, 'admin']">Admin Panel</a>
+        </h2>
 
         <h3>Channels</h3>
         <ul class="channel-list">

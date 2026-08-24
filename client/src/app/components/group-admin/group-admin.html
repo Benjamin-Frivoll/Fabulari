@@ -1,1 +1,71 @@
-<p>group-admin works!</p>
+<div class="group-admin-container">
+  <header class="navbar">
+    <a routerLink="/dashboard">Back to Dashboard</a>
+    <span class="navbar-title">NAVBAR</span>
+  </header>
+
+  <div class="admin-body">
+    <section class="members-panel">
+      <h3>{{ group?.name }} - Members</h3>
+      <ul>
+        @for (member of mockMembers; track member.id) {
+          <li>
+            {{ member.name }}
+            @if (member.isAdmin) {
+              <span class="admin-badge">ADMIN</span>
+              <button (click)="demote(member)">Demote</button>
+            } @else {
+              <button (click)="promote(member)">Promote</button>
+            }
+            <button class="danger" (click)="ban(member)">Ban</button>
+            @if (!member.isAdmin) {
+              <button (click)="kick(member)">Kick</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="requests-panel">
+      <h3>Channel Requests</h3>
+      <ul>
+        @for (request of mockChannelRequests; track request.id) {
+          <li>
+            <strong>{{ request.name }}</strong>
+            @if (request.reason) {
+              <p class="request-reason">{{ request.reason }}</p>
+            }
+            <button class="approve" (click)="approveChannel(request)">Approve</button>
+            <button class="reject" (click)="rejectChannel(request)">Reject</button>
+          </li>
+        }
+      </ul>
+
+      <h3>Group Settings</h3>
+      <div class="settings-form">
+        <label>Name</label>
+        <input type="text" [(ngModel)]="groupName" />
+
+        <label>Colour</label>
+        <input type="color" [(ngModel)]="groupColourTheme" />
+
+        <label>Age Limit</label>
+        <input type="number" [(ngModel)]="groupAgeLimit" min="0" />
+
+        <label>Description</label>
+        <textarea [(ngModel)]="groupDescription"></textarea>
+
+        <button (click)="saveSettings()">Save Settings</button>
+      </div>
+    </section>
+
+    <section class="banned-panel">
+      <h3>Banned Users</h3>
+      <ul>
+        @for (user of mockBannedUsers; track user.id) {
+          <li>{{ user.name }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>
