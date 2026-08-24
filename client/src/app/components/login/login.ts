@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router'
 import { Auth } from '../../services/auth';
@@ -8,11 +8,13 @@ import { Auth } from '../../services/auth';
   imports: [FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 
 export class Login {
   private authService = inject(Auth);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   email = '';
   password = '';
@@ -26,6 +28,7 @@ export class Login {
       },
       error: (err) => { //error
         this.errorMessage = err.error?.error || 'Login failed, please try again';
+        this.cdr.markForCheck();
       }
     });
   }

@@ -12,7 +12,7 @@ export interface ChannelData {
 @Service()
 export class Channel {
     private http = inject(HttpClient);
-    private apiUrl = 'http://localhost:3000/api';
+    private apiUrl = 'http://127.0.0.1:3000/api';
 
     getChannels(groupId: string): Observable<ChannelData[]> {
         return this.http.get<ChannelData[]>(`${this.apiUrl}/channels?groupId=${groupId}`);

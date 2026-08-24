@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -9,11 +9,13 @@ import { Auth } from '../../services/auth'
   imports: [FormsModule, RouterLink],
   templateUrl: './register.html',
   styleUrl: './register.css',
+    changeDetection: ChangeDetectionStrategy.Eager,
 })
 
 export class Register {
   private authService = inject(Auth);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   email = '';
   password = '';
@@ -34,6 +36,7 @@ export class Register {
       },
       error: (err: HttpErrorResponse) => {
         this.errorMessage = err.error?.error || 'Registraion failed, please try again';
+        this.cdr.markForCheck();
       }
     });
   }

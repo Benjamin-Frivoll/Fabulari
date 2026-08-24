@@ -14,7 +14,7 @@ export interface User {
 @Service()
 export class Auth {
     private http = inject(HttpClient);
-    private apiUrl = 'http://localhost:3000/api';
+    private apiUrl = 'http://127.0.0.1:3000/api';
 
     register(email: string, password: string): Observable<User> {
         return this.http.post<User>(`${this.apiUrl}/register`, { email, password });

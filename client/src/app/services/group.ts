@@ -17,7 +17,7 @@ export interface GroupData {
 @Service()
 export class Group {
     private http = inject(HttpClient);
-    private apiUrl = 'https://localhost:3000/api';
+    private apiUrl = 'http://127.0.0.1:3000/api';
 
     getGroups(): Observable<GroupData[]> {
         return this.http.get<GroupData[]>(`${this.apiUrl}/groups`);

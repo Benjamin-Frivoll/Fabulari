@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "id": "a1b5d71e-ff47-4bd7-a253-0d261e146522",
+    "name": "bonga",
+    "description": "benja land group",
+    "ageLimit": 13,
+    "colourTheme": "#86b110",
+    "channels": [],
+    "admins": [
+      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+    ],
+    "members": [
+      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+    ],
+    "bannedMembers": []
+  }
+]

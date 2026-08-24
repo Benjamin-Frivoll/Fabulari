@@ -1,11 +1,13 @@
 [
   {
-    "id": "1ddaed86-a07d-495a-864f-f7e453153acb",
-    "email": "benjamin@gmail.com",
+    "id": "ccf761c9-4d5d-4448-af31-46719a25ff1a",
+    "email": "benja@email.com",
     "username": "",
-    "password": "$2b$10$6U4M/qqga5zyzlfGsy5HS.WCp9aDFeRl4a.e9/OdH3T8pWbgDs0Ue",
+    "password": "$2b$10$NVPwaBqJlIjb4buaO/At4ekvlytGvorH24zA57PFgYbltUr8a3HEG",
     "isSuperAdmin": false,
-    "groups": [],
+    "groups": [
+      "a1b5d71e-ff47-4bd7-a253-0d261e146522"
+    ],
     "isBanned": false
   }
 ]

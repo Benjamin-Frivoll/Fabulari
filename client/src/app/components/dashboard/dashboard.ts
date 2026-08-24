@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Auth, User } from '../../services/auth';
@@ -10,6 +10,7 @@ import { Channel, ChannelData } from '../../services/channel';
   imports: [RouterLink, FormsModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 
 export class Dashboard {
@@ -17,6 +18,7 @@ export class Dashboard {
   private groupService = inject(Group);
   private channelService = inject(Channel);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   currentUser: User | null = null;
   myGroups: GroupData[] = [];
@@ -44,6 +46,7 @@ export class Dashboard {
   loadGroups() {
     this.groupService.getGroups().subscribe(allGroups => {
       this.myGroups = allGroups.filter(g => g.members.includes(this.currentUser!.id));  //! tells javascript there 100% chance is not null here
+      this.cdr.markForCheck();
 
       if(this.myGroups.length > 0) {
         this.selectGroup(this.myGroups[0]);
@@ -55,6 +58,7 @@ export class Dashboard {
     this.selectedGroup = group;
     this.channelService.getChannels(group.id).subscribe(channels => {
       this.channels = channels;
+      this.cdr.markForCheck();
     });
   }
 

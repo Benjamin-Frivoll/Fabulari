@@ -6,7 +6,7 @@ const router = express.Router();
 
 // GET api/groups
 router.get('/groups', async (req, res) => {
-    const groups = await readData('goups.json');
+    const groups = await readData('groups.json');
     res.json(groups);
 });
 

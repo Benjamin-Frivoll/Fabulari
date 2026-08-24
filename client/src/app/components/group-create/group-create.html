@@ -1,0 +1,23 @@
+<div class="group-create-container">
+  <header class="navbar">NAVBAR</header>
+
+  <form (ngSubmit)="onSubmit()" class="group-form">
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" [(ngModel)]="name" required />
+
+    <label for="colour">Colour</label>
+    <input type="color" id="colour" name="colour" [(ngModel)]="colourTheme" />
+
+    <label for="ageLimit">Age Limit</label>
+    <input type="number" id="ageLimit" name="ageLimit" [(ngModel)]="ageLimit" min="0" />
+
+    <label for="description">Description</label>
+    <textarea id="description" name="description" [(ngModel)]="description"></textarea>
+
+    <button type="submit">Submit Group Request</button>
+  </form>
+
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+</div>
