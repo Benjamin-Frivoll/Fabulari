@@ -15,7 +15,7 @@ export const routes: Routes = [
     { path: 'group-create', component: GroupCreate},
     { path: 'dashboard/group/:groupId/channel/:channelId', component: ChatRoom },
     { path: 'dashboard/group/:groupId/admin', component: GroupAdmin },
-    { path: 'superAdmin', component: SuperAdmin },
+    { path: 'superadmin', component: SuperAdmin },
     { path: 'profile', component: Profile },
     { path: '', redirectTo: 'login', pathMatch: 'full' },   //if you visit localhost directly you will automatically be redirected to /login. only works when path is completely emply
     { path: '**', redirectTo: 'login' },                    //** is a wildcard matching anything else that is not patht i have defined

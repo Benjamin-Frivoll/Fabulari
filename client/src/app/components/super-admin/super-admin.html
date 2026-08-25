@@ -1,1 +1,68 @@
-<p>super-admin works!</p>
+<div class="superadmin-container">
+  <header class="navbar">
+    <span class="superadmin-label">SUPERADMIN</span>
+    <a routerLink="/dashboard">Back to Dashboard</a>
+    <span class="navbar-title">NAVBAR</span>
+  </header>
+
+  <div class="admin-body">
+    <section class="requests-panel">
+      <h3>Pending Group Requests</h3>
+      <ul>
+        @for (request of mockGroupRequests; track request.id) {
+          <li>
+            <strong>{{ request.name }}</strong>
+            <p>Requested by: {{ request.requestedBy }}</p>
+            <p>{{ request.description }}</p>
+            <button class="approve" (click)="approveGroup(request)">Approve</button>
+            <button class="reject" (click)="rejectGroup(request)">Reject</button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="audit-panel">
+      <h3>Audit Log</h3>
+      <div class="filter-bar">
+        <label>Filter by type:</label>
+        <select [(ngModel)]="filterType">
+          @for (type of auditTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </div>
+
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Actor</th>
+            <th>Target</th>
+            <th>Details</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of filteredAuditLog; track entry.id) {
+            <tr>
+              <td>{{ entry.type }}</td>
+              <td>{{ entry.actor }}</td>
+              <td>{{ entry.target }}</td>
+              <td>{{ entry.details }}</td>
+              <td>{{ entry.timestamp }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="banned-panel">
+      <h3>Banned Users</h3>
+      <ul>
+        @for (user of mockBannedUsers; track user.id) {
+          <li>{{ user.email }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

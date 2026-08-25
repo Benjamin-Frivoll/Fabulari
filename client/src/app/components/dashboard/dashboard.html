@@ -2,6 +2,9 @@
   <header class="navbar">
     <a routerLink="/profile" class="profile-link">Profile</a>
     <span class="navbar-title">NAVBAR</span>
+      @if (currentUser?.isSuperAdmin) {
+        <a routerLink="/superadmin">Super Admin Panel</a>
+      }
   </header>
 
   <div class="dashboard-body">
@@ -12,6 +15,7 @@
           <li
             [class.selected]="selectedGroup?.id === group.id"
             (click)="selectGroup(group)"
+            style="cursor: pointer;"
           >
             {{ group.name }}
           </li>
