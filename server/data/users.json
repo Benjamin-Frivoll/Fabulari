@@ -2,8 +2,8 @@
   {
     "id": "ccf761c9-4d5d-4448-af31-46719a25ff1a",
     "email": "benja@email.com",
-    "username": "",
-    "password": "$2b$10$NVPwaBqJlIjb4buaO/At4ekvlytGvorH24zA57PFgYbltUr8a3HEG",
+    "username": "bongabenja",
+    "password": "$2b$10$otaYEPrME8phunDege/6nu3/JCFTtNAv6PH.IQWwNO9P8TUptGr/O",
     "isSuperAdmin": true,
     "groups": [
       "a1b5d71e-ff47-4bd7-a253-0d261e146522",

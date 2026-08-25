@@ -70,4 +70,31 @@ router.post('/login', async (req, res) => {
     res.json(userWithoutPassword);
 });
 
+// PUT /api/users/:id
+router.put('/users/:id', async (req, res) => {
+    const { username, password } = req.body;
+    const users = await readData('users.json');
+    const user = users.find(u => u.id === req.params.id);
+
+    if(!user) {
+        return res.status(404).JSON({ error: 'user not found' });
+    }
+
+    if(username !== undefined) {
+        user.username = username;
+    }
+
+    if(password) {
+        const bcrypt = require('bcrypt');
+        user.password = await bcrypt.hash(password, 10);
+    }
+
+    await writeData('users.json', users);
+
+    const { password: _, ...userWithoutPassword } = user;
+
+    res.json(userWithoutPassword);
+});
+
+
 module.exports = router;

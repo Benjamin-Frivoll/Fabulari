@@ -1,1 +1,53 @@
-<p>profile works!</p>
+<div class="profile-container">
+  <header class="navbar">
+    <a routerLink="/dashboard">Back to Dashboard</a>
+    <span class="navbar-title">NAVBAR</span>
+    <button (click)="logout()">Logout</button>
+  </header>
+
+  <div class="profile-body">
+    <section class="account-info">
+      <h2>{{ currentUser?.email }}</h2>
+
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" [(ngModel)]="username" placeholder="Set a display name" />
+
+      <label for="password">New Password</label>
+      <input type="password" id="password" name="password" [(ngModel)]="password" />
+
+      <label for="confirmPassword">Confirm New Password</label>
+      <input type="password" id="confirmPassword" name="confirmPassword" [(ngModel)]="confirmPassword" />
+
+      <button (click)="saveProfile()">Save</button>
+
+      @if (message) {
+        <p class="success">{{ message }}</p>
+      }
+      @if (errorMessage) {
+        <p class="error">{{ errorMessage }}</p>
+      }
+    </section>
+
+    <section class="memberships">
+      <h3>Groups</h3>
+      <ul>
+        @for (group of myGroups; track group.id) {
+          <li>
+            {{ group.name }}
+            <button class="danger" (click)="leaveGroup(group)">Leave</button>
+          </li>
+        }
+      </ul>
+
+      <h3>Channels</h3>
+      <ul>
+        @for (channel of myChannels; track channel.id) {
+          <li>
+            {{ channel.name }}
+            <button class="danger" (click)="leaveChannel(channel)">Leave</button>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

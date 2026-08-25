@@ -62,7 +62,7 @@ export class Dashboard {
     });
   }
 
-    proposeChannel() {
+  proposeChannel() {
     if(!this.newChannelName.trim() || !this.selectedGroup) {
       return;
     }
@@ -71,5 +71,10 @@ export class Dashboard {
       this.channels.push(newChannel);
       this.newChannelName = '';
     });
+  }
+
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 }
