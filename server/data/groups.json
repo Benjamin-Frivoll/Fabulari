@@ -6,7 +6,8 @@
     "ageLimit": 13,
     "colourTheme": "#86b110",
     "channels": [
-      "6b45da0b-7ae3-45a2-ad32-c5e3af561a99"
+      "6b45da0b-7ae3-45a2-ad32-c5e3af561a99",
+      "d83126b5-a2b9-4835-b6bf-e6327273094f"
     ],
     "admins": [
       "ccf761c9-4d5d-4448-af31-46719a25ff1a"
@@ -22,12 +23,47 @@
     "description": "",
     "ageLimit": 5,
     "colourTheme": "#e62af4",
-    "channels": [],
+    "channels": [
+      "37d73d15-ae5e-4444-80b5-f99d21af2566",
+      "e1cf8326-164f-4aa5-82be-741a767ac14d"
+    ],
     "admins": [
       "ccf761c9-4d5d-4448-af31-46719a25ff1a"
     ],
     "members": [
       "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+    ],
+    "bannedMembers": []
+  },
+  {
+    "id": "a4c73a19-21e1-4e0a-a87a-f655b1406686",
+    "name": "Gaming group",
+    "description": "",
+    "ageLimit": 0,
+    "colourTheme": "#3366cc",
+    "channels": [
+      "884a833a-3af5-4720-8167-5e68964bc3e3"
+    ],
+    "admins": [
+      "fa9e18cd-2acf-4ed2-b282-a104bcca8492"
+    ],
+    "members": [
+      "fa9e18cd-2acf-4ed2-b282-a104bcca8492"
+    ],
+    "bannedMembers": []
+  },
+  {
+    "id": "cb29dd96-c18c-4d86-bbe9-c90750a5272b",
+    "name": "anime group",
+    "description": "",
+    "ageLimit": 0,
+    "colourTheme": "#3366cc",
+    "channels": [],
+    "admins": [
+      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
+    ],
+    "members": [
+      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
     ],
     "bannedMembers": []
   }

@@ -1,0 +1,154 @@
+.dashboard-body {
+  display: flex;
+  min-height: calc(100vh - 52px);
+}
+
+.sidebar {
+  width: 260px;
+  background-color: #1a1a2e;
+  color: white;
+  padding: 20px;
+  flex-shrink: 0;
+}
+
+.sidebar h3 {
+  margin-top: 20px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #9ca3af;
+}
+
+.sidebar h3:first-child {
+  margin-top: 0;
+}
+
+.group-list li {
+  padding: 10px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.group-list li:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.group-list li.selected {
+  background-color: #3b82f6;
+}
+
+.request-list li {
+  padding: 6px 12px;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.status {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.browse-btn {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  padding: 10px;
+  background-color: #3b82f6;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.browse-btn:hover {
+    background-color: #2563eb;
+}
+
+.main-content {
+    flex: 1;
+    padding: 24px;
+}
+
+.main-content h2 {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.main-content h2 a {
+    font-size: 13px;
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.channel-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.channel-list li a {
+  background-color: #3b82f6;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 4px;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.propose-channel {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.propose-channel input {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.propose-channel button {
+  background-color: #3b82f6;
+  color: white;
+  white-space: nowrap;
+}
+
+.channel-requests-title {
+  margin-top: 24px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #6b7280;
+}
+
+.channel-request-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: white;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.status.pending {
+  color: #3b82f6;
+  font-weight: 700;
+}
+
+.status.rejected {
+  color: #dc2626;
+  font-weight: 700;
+}

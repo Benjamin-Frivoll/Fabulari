@@ -27,9 +27,13 @@ export class Dashboard {
   newChannelName = '';
 
   //mock data
+  mockGroupRequests = [
+    { name: 'Group 6', status: 'Pending' },
+  ];
+
   mockChannelRequests = [
-    { name: 'gaming-lounge', status: 'Pending' },
-    { name: 'off-topic', status: 'Rejected' }
+    { name: 'channel7', status: 'Rejected' },
+    { name: 'channel27', status: 'Pending' },
   ];
 
   ngOnInit() {        //lifecycle hook, runs once when component loads

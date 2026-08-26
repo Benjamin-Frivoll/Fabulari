@@ -1,11 +1,11 @@
 <div class="dashboard-container">
   <header class="navbar">
     <a routerLink="/profile" class="profile-link">Profile</a>
-    <button (click)="logout()">Logout</button>
     <span class="navbar-title">NAVBAR</span>
-      @if (currentUser?.isSuperAdmin) {
-        <a routerLink="/superadmin">Super Admin Panel</a>
-      }
+    @if (currentUser?.isSuperAdmin) {
+      <a routerLink="/superadmin">Super Admin Panel</a>
+    }
+    <button (click)="logout()">Logout</button>
   </header>
 
   <div class="dashboard-body">
@@ -23,12 +23,12 @@
         }
       </ul>
 
-      <h3>My Channel Requests</h3>
+      <h3>My Group Requests</h3>
       <ul class="request-list">
-        @for (req of mockChannelRequests; track req.name) {
+        @for (req of mockGroupRequests; track req.name) {
           <li>
             {{ req.name }}
-            <span class="status">{{ req.status }}</span>
+            <span class="status {{ req.status.toLowerCase() }}">{{ req.status }}</span>
           </li>
         }
       </ul>
@@ -57,6 +57,16 @@
           <input type="text" placeholder="New channel name" [(ngModel)]="newChannelName" />
           <button (click)="proposeChannel()">Propose a New Channel</button>
         </div>
+
+        <h3 class="channel-requests-title">My Channel Requests</h3>
+        <ul class="channel-request-list">
+          @for (req of mockChannelRequests; track req.name) {
+            <li>
+              {{ req.name }}
+              <span class="status {{ req.status.toLowerCase() }}">{{ req.status }}</span>
+            </li>
+          }
+        </ul>
       } @else {
         <p>You are not a member of any groups yet.</p>
       }

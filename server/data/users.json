@@ -10,5 +10,27 @@
       "6ee69708-94b7-482a-9177-42189fa07dc2"
     ],
     "isBanned": false
+  },
+  {
+    "id": "fa9e18cd-2acf-4ed2-b282-a104bcca8492",
+    "email": "casper@test.no",
+    "username": "",
+    "password": "$2b$10$7Gv8MSYkDq0dNyCGV7SQ2.W1rl61vKuSOQc6Ywu1o5xEOPixssMHm",
+    "isSuperAdmin": false,
+    "groups": [
+      "a4c73a19-21e1-4e0a-a87a-f655b1406686"
+    ],
+    "isBanned": false
+  },
+  {
+    "id": "f3da6125-b747-48dc-80eb-e9b15379aa3f",
+    "email": "anna@test.no",
+    "username": "",
+    "password": "$2b$10$HuR9z90LBCz.Lt.WNxWryO0/LWT3v0HKId9cH3TuoSEPO9fVBbPhe",
+    "isSuperAdmin": false,
+    "groups": [
+      "cb29dd96-c18c-4d86-bbe9-c90750a5272b"
+    ],
+    "isBanned": false
   }
 ]
