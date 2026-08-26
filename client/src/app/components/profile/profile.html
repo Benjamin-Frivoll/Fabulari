@@ -6,10 +6,8 @@
   </header>
 
   <div class="profile-body">
-    <aside class="account-label">Account Info</aside>
-
-    <div class="profile-main">
-      <h2>{{ currentUser?.email }}</h2>
+    <section class="account-info">
+      <h2>{{ currentUser?.username || currentUser?.email }}</h2>
 
       <div class="field-row">
         <label>Email</label>
@@ -22,17 +20,6 @@
         <button (click)="saveProfile()">Save</button>
       </div>
 
-      <div class="field-row">
-        <label>New Password</label>
-        <input type="password" [(ngModel)]="password" />
-      </div>
-
-      <div class="field-row">
-        <label>Confirm Password</label>
-        <input type="password" [(ngModel)]="confirmPassword" />
-        <button (click)="saveProfile()">Save</button>
-      </div>
-
       @if (message) {
         <p class="success">{{ message }}</p>
       }
@@ -40,6 +27,21 @@
         <p class="error">{{ errorMessage }}</p>
       }
 
+      <div class="password-section">
+        <h3>Change Password</h3>
+        <div class="field-row">
+          <label>New Password</label>
+          <input type="password" [(ngModel)]="password" />
+        </div>
+        <div class="field-row">
+          <label>Confirm Password</label>
+          <input type="password" [(ngModel)]="confirmPassword" />
+          <button (click)="saveProfile()">Save</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="memberships">
       <h3 class="section-title">Groups</h3>
       <ul class="membership-list">
         @for (group of myGroups; track group.id) {
@@ -59,6 +61,6 @@
           </li>
         }
       </ul>
-    </div>
+    </section>
   </div>
 </div>
