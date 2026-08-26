@@ -1,62 +1,85 @@
 .profile-body {
   display: flex;
-  gap: 24px;
-  padding: 24px;
-  max-width: 900px;
-  margin: 0 auto;
+  min-height: calc(100vh - 52px);
 }
 
-.account-info {
+.account-label {
+  width: 160px;
+  background-color: #1a1a2e;
+  color: white;
+  padding: 24px;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.profile-main {
   flex: 1;
-  background: white;
   padding: 24px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  max-width: 700px;
 }
 
-.account-info h2 {
+.profile-main h2 {
   margin-bottom: 20px;
   color: #1a1a2e;
+  border-bottom: 2px solid #1a1a2e;
+  padding-bottom: 8px;
 }
 
-.account-info button {
-  background-color: #3b82f6;
-  color: white;
-  width: 100%;
-  padding: 12px;
-  margin-top: 8px;
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.memberships {
+.field-row label {
+  min-width: 120px;
+  font-weight: 600;
+}
+
+.field-row input {
   flex: 1;
-  background: white;
-  padding: 24px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 0;
 }
 
-.memberships h3 {
+.field-row button {
+  background-color: #16a34a;
+  color: white;
+  white-space: nowrap;
+}
+
+.email-display {
+  font-size: 14px;
+  color: #6b7280;
+  padding: 10px 0;
+}
+
+.section-title {
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 1px;
   color: #6b7280;
+  margin-top: 32px;
   margin-bottom: 12px;
-  margin-top: 20px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 8px;
 }
 
-.memberships h3:first-child {
-  margin-top: 0;
-}
-
-.memberships li {
+.membership-list li {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px;
-  border-bottom: 1px solid #f3f4f6;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-.memberships button {
+.membership-list button {
   font-size: 12px;
-  padding: 4px 10px;
+  padding: 4px 12px;
 }

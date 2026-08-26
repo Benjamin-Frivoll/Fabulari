@@ -6,19 +6,32 @@
   </header>
 
   <div class="profile-body">
-    <section class="account-info">
+    <aside class="account-label">Account Info</aside>
+
+    <div class="profile-main">
       <h2>{{ currentUser?.email }}</h2>
 
-      <label for="username">Username</label>
-      <input type="text" id="username" name="username" [(ngModel)]="username" placeholder="Set a display name" />
+      <div class="field-row">
+        <label>Email</label>
+        <span class="email-display">{{ currentUser?.email }}</span>
+      </div>
 
-      <label for="password">New Password</label>
-      <input type="password" id="password" name="password" [(ngModel)]="password" />
+      <div class="field-row">
+        <label>Username</label>
+        <input type="text" [(ngModel)]="username" placeholder="Set a display name" />
+        <button (click)="saveProfile()">Save</button>
+      </div>
 
-      <label for="confirmPassword">Confirm New Password</label>
-      <input type="password" id="confirmPassword" name="confirmPassword" [(ngModel)]="confirmPassword" />
+      <div class="field-row">
+        <label>New Password</label>
+        <input type="password" [(ngModel)]="password" />
+      </div>
 
-      <button (click)="saveProfile()">Save</button>
+      <div class="field-row">
+        <label>Confirm Password</label>
+        <input type="password" [(ngModel)]="confirmPassword" />
+        <button (click)="saveProfile()">Save</button>
+      </div>
 
       @if (message) {
         <p class="success">{{ message }}</p>
@@ -26,11 +39,9 @@
       @if (errorMessage) {
         <p class="error">{{ errorMessage }}</p>
       }
-    </section>
 
-    <section class="memberships">
-      <h3>Groups</h3>
-      <ul>
+      <h3 class="section-title">Groups</h3>
+      <ul class="membership-list">
         @for (group of myGroups; track group.id) {
           <li>
             {{ group.name }}
@@ -39,8 +50,8 @@
         }
       </ul>
 
-      <h3>Channels</h3>
-      <ul>
+      <h3 class="section-title">Channels</h3>
+      <ul class="membership-list">
         @for (channel of myChannels; track channel.id) {
           <li>
             {{ channel.name }}
@@ -48,6 +59,6 @@
           </li>
         }
       </ul>
-    </section>
+    </div>
   </div>
 </div>
