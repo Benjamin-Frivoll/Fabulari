@@ -7,7 +7,8 @@
     "colourTheme": "#86b110",
     "channels": [
       "6b45da0b-7ae3-45a2-ad32-c5e3af561a99",
-      "d83126b5-a2b9-4835-b6bf-e6327273094f"
+      "d83126b5-a2b9-4835-b6bf-e6327273094f",
+      "8ecbe6eb-8734-4d6e-9342-cd11925931f9"
     ],
     "admins": [
       "ccf761c9-4d5d-4448-af31-46719a25ff1a"
@@ -58,12 +59,44 @@
     "description": "",
     "ageLimit": 0,
     "colourTheme": "#3366cc",
+    "channels": [
+      "635f4302-cdec-4482-a635-a272dd86219d"
+    ],
+    "admins": [
+      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
+    ],
+    "members": [
+      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
+    ],
+    "bannedMembers": []
+  },
+  {
+    "id": "c452c86f-0203-49c6-8ca8-2fd2cb5ebe42",
+    "name": "Gaming group",
+    "description": "",
+    "ageLimit": 0,
+    "colourTheme": "#3366cc",
     "channels": [],
     "admins": [
       "f3da6125-b747-48dc-80eb-e9b15379aa3f"
     ],
     "members": [
       "f3da6125-b747-48dc-80eb-e9b15379aa3f"
+    ],
+    "bannedMembers": []
+  },
+  {
+    "id": "99599ab7-72de-40fb-8320-f9acdd4dbc3d",
+    "name": "Benjamin Frivoll",
+    "description": "",
+    "ageLimit": 0,
+    "colourTheme": "#34f000",
+    "channels": [],
+    "admins": [
+      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+    ],
+    "members": [
+      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
     ],
     "bannedMembers": []
   }

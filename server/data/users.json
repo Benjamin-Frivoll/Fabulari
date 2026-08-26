@@ -7,7 +7,8 @@
     "isSuperAdmin": true,
     "groups": [
       "a1b5d71e-ff47-4bd7-a253-0d261e146522",
-      "6ee69708-94b7-482a-9177-42189fa07dc2"
+      "6ee69708-94b7-482a-9177-42189fa07dc2",
+      "99599ab7-72de-40fb-8320-f9acdd4dbc3d"
     ],
     "isBanned": false
   },
@@ -29,7 +30,8 @@
     "password": "$2b$10$HuR9z90LBCz.Lt.WNxWryO0/LWT3v0HKId9cH3TuoSEPO9fVBbPhe",
     "isSuperAdmin": false,
     "groups": [
-      "cb29dd96-c18c-4d86-bbe9-c90750a5272b"
+      "cb29dd96-c18c-4d86-bbe9-c90750a5272b",
+      "c452c86f-0203-49c6-8ca8-2fd2cb5ebe42"
     ],
     "isBanned": false
   }
