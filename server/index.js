@@ -16,5 +16,3 @@ app.use('/api', channelRoutes);
 const PORT = 3000;
 
 app.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
-//check check
-let ape = 0
