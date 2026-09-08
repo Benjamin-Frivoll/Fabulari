@@ -1,102 +1,33 @@
 [
   {
-    "id": "a1b5d71e-ff47-4bd7-a253-0d261e146522",
-    "name": "bonga",
-    "description": "benja land group",
-    "ageLimit": 13,
-    "colourTheme": "#86b110",
-    "channels": [
-      "6b45da0b-7ae3-45a2-ad32-c5e3af561a99",
-      "d83126b5-a2b9-4835-b6bf-e6327273094f",
-      "8ecbe6eb-8734-4d6e-9342-cd11925931f9"
-    ],
-    "admins": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ],
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ],
-    "bannedMembers": []
-  },
-  {
-    "id": "6ee69708-94b7-482a-9177-42189fa07dc2",
+    "id": "99ec97c5-3b58-4c43-9610-ae340047d322",
     "name": "Gaming group",
-    "description": "",
-    "ageLimit": 5,
-    "colourTheme": "#e62af4",
-    "channels": [
-      "37d73d15-ae5e-4444-80b5-f99d21af2566",
-      "e1cf8326-164f-4aa5-82be-741a767ac14d"
-    ],
-    "admins": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ],
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ],
-    "bannedMembers": []
-  },
-  {
-    "id": "a4c73a19-21e1-4e0a-a87a-f655b1406686",
-    "name": "Gaming group",
-    "description": "",
-    "ageLimit": 0,
+    "description": "bla bla bal",
+    "ageLimit": 18,
     "colourTheme": "#3366cc",
     "channels": [
-      "884a833a-3af5-4720-8167-5e68964bc3e3"
+      "de1a68cb-b880-48b8-8ae2-5eb1b57eb1af"
     ],
     "admins": [
-      "fa9e18cd-2acf-4ed2-b282-a104bcca8492"
+      "fc686d67-4273-4508-9d0a-e420268911c1"
     ],
     "members": [
-      "fa9e18cd-2acf-4ed2-b282-a104bcca8492"
+      "fc686d67-4273-4508-9d0a-e420268911c1"
     ],
     "bannedMembers": []
   },
   {
-    "id": "cb29dd96-c18c-4d86-bbe9-c90750a5272b",
-    "name": "anime group",
+    "id": "e43d11c2-68ee-454e-b447-b763cd9a22eb",
+    "name": "group1",
     "description": "",
-    "ageLimit": 0,
-    "colourTheme": "#3366cc",
-    "channels": [
-      "635f4302-cdec-4482-a635-a272dd86219d"
-    ],
-    "admins": [
-      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
-    ],
-    "members": [
-      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
-    ],
-    "bannedMembers": []
-  },
-  {
-    "id": "c452c86f-0203-49c6-8ca8-2fd2cb5ebe42",
-    "name": "Gaming group",
-    "description": "",
-    "ageLimit": 0,
+    "ageLimit": 18,
     "colourTheme": "#3366cc",
     "channels": [],
     "admins": [
-      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
+      "ad9f0740-f1bb-495e-baef-f77ef7756a1c"
     ],
     "members": [
-      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
-    ],
-    "bannedMembers": []
-  },
-  {
-    "id": "99599ab7-72de-40fb-8320-f9acdd4dbc3d",
-    "name": "Benjamin Frivoll",
-    "description": "",
-    "ageLimit": 0,
-    "colourTheme": "#34f000",
-    "channels": [],
-    "admins": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ],
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+      "ad9f0740-f1bb-495e-baef-f77ef7756a1c"
     ],
     "bannedMembers": []
   }

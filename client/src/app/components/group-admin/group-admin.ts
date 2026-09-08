@@ -31,7 +31,7 @@ export class GroupAdmin implements OnInit {
   //mock data
   mockMembers = [
     { id: '1', name: 'user3@test.no', isAdmin: false} ,
-    { id: '2', name: 'user67@test.no', isAdmin: true },
+    { id: '2', name: 'user66@test.no', isAdmin: true },
     { id: '3', name: 'user17@test.no', isAdmin: false },
     { id: '4', name: 'user19@test.no', isAdmin: false },
   ];

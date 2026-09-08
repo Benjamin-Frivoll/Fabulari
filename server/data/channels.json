@@ -1,58 +1,10 @@
 [
   {
-    "id": "6b45da0b-7ae3-45a2-ad32-c5e3af561a99",
-    "name": "halla",
-    "groupId": "a1b5d71e-ff47-4bd7-a253-0d261e146522",
+    "id": "de1a68cb-b880-48b8-8ae2-5eb1b57eb1af",
+    "name": "channel5",
+    "groupId": "99ec97c5-3b58-4c43-9610-ae340047d322",
     "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ]
-  },
-  {
-    "id": "d83126b5-a2b9-4835-b6bf-e6327273094f",
-    "name": "football",
-    "groupId": "a1b5d71e-ff47-4bd7-a253-0d261e146522",
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ]
-  },
-  {
-    "id": "37d73d15-ae5e-4444-80b5-f99d21af2566",
-    "name": "tf2",
-    "groupId": "6ee69708-94b7-482a-9177-42189fa07dc2",
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ]
-  },
-  {
-    "id": "e1cf8326-164f-4aa5-82be-741a767ac14d",
-    "name": "the forest",
-    "groupId": "6ee69708-94b7-482a-9177-42189fa07dc2",
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
-    ]
-  },
-  {
-    "id": "884a833a-3af5-4720-8167-5e68964bc3e3",
-    "name": "cappa ",
-    "groupId": "a4c73a19-21e1-4e0a-a87a-f655b1406686",
-    "members": [
-      "fa9e18cd-2acf-4ed2-b282-a104bcca8492"
-    ]
-  },
-  {
-    "id": "635f4302-cdec-4482-a635-a272dd86219d",
-    "name": "dragonball",
-    "groupId": "cb29dd96-c18c-4d86-bbe9-c90750a5272b",
-    "members": [
-      "f3da6125-b747-48dc-80eb-e9b15379aa3f"
-    ]
-  },
-  {
-    "id": "8ecbe6eb-8734-4d6e-9342-cd11925931f9",
-    "name": "australia",
-    "groupId": "a1b5d71e-ff47-4bd7-a253-0d261e146522",
-    "members": [
-      "ccf761c9-4d5d-4448-af31-46719a25ff1a"
+      "fc686d67-4273-4508-9d0a-e420268911c1"
     ]
   }
 ]

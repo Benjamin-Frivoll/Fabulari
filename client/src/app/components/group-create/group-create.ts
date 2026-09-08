@@ -1,12 +1,12 @@
 import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { Group } from '../../services/group';
 
 @Component({
   selector: 'app-group-create',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './group-create.html',
   styleUrl: './group-create.css',
   changeDetection: ChangeDetectionStrategy.Eager,

@@ -30,7 +30,7 @@ export class ChatRoom implements OnInit {
   //mock data
   messages = [
     { sender: 'anna@test.com', text: 'Hey world', isAdmin: false },
-    { sender: 'casper@mock.com', text: 'it´s hello world...', isAdmin: true },
+    { sender: 'casper@mock.com', text: 'it`s hello world...', isAdmin: true },
     { sender: 'anna@test.com', text: 'whatever', isAdmin: false },
   ];
 

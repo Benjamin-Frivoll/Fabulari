@@ -1,7 +1,6 @@
 <div class="dashboard-container">
   <header class="navbar">
     <a routerLink="/profile" class="profile-link">Profile</a>
-    <span class="navbar-title">NAVBAR</span>
     @if (currentUser?.isSuperAdmin) {
       <a routerLink="/superadmin">Super Admin Panel</a>
     }
