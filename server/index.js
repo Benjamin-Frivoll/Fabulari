@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const { connectDB } = require('./data/db');
 const authRoutes = require('./routes/auth');
 const groupRoutes = require('./routes/groups');
 const channelRoutes = require('./routes/channels');
@@ -15,4 +16,6 @@ app.use('/api', channelRoutes);
 
 const PORT = 3000;
 
-app.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
+connectDB().then(() => {
+    app.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
+});
