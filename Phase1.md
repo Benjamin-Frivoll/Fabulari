@@ -12,9 +12,9 @@ In Phase 1, I will focus on developing a good user interface, basic authenticati
 
 ## 2. Git Strategy
 
-This project uses a feature branch workflow. The 'main' branch always contains a working and stable version of the application, while the different branches will be utilised to implement different features. When the features work as they are supposed to, they will be merged into the main branch.
+This project uses a trunk-based workflow, with all development committed directly to the 'main' branch. Since this is a solo project with no parallel workstreams or code reviews to coordinate, feature branches would add overhead without providing meaningful isolation. Working on 'main' keeps the history linear and easy to follow, which suits a single-developer assignments.
 
-Commits are made frequently and in small logical increments. This is done to make debugging and finding out where and when a potentially broken function was added easier. It is also better to have multiple commits to make it easier for new developers to get to know the codebase.
+Commits are made frequently and in small logical increments, with each commit representing one self-contained, working change (for example, adding a single schema, migrating one route file, or wiring up a connection). This makes it straightforward to trace when a specific feature or bug was introduced, keeps individual diffs small enough to review at a glance, and produces a granular history that clearly documents the development process. To mark milestones between assignment phases, annotated Git tags are used (for example, 'phase1-submission') rather than long-lived branches, and a Git worktree is used to keep a working copy of the Phase 1 submission on disk alongside continued Phase 2 development.
 
 ## 3. Functional Requirements
 
