@@ -7,6 +7,6 @@ const userSchema = new mongoose.Schema({
     isSuperAdmin: { type: Boolean, default: false },
     groups: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Group' }],
     isBanned: { type: Boolean, default: false }
-});
+}, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
