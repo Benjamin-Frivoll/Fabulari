@@ -71,7 +71,7 @@ export class Dashboard {
       return;
     }
 
-    this.channelService.createChannel(this.newChannelName, this.selectedGroup.id).subscribe(newChannel => {
+    this.channelService.createChannel(this.newChannelName, this.selectedGroup.id, this.currentUser!.id).subscribe(newChannel => {
       this.channels.push(newChannel);
       this.newChannelName = '';
     });

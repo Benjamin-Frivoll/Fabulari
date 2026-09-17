@@ -1,51 +1,58 @@
 const express = require('express');
-const crypto = require('crypto');
-const { readData, writeData } = require('../data/storage');
+const Channel = require('../models/Channel');
+const Group = require('../models/Group');
 
 const router = express.Router();
 
 // GET /api/channels?groupId=:id
 router.get('/channels', async (req, res) => {
     const { groupId } = req.query;
-    const channels = await readData('channels.json');
 
-    const filtered = groupId ? channels.filter(c => c.groupId === groupId) : channels;
+    try {
+        const filter = groupId ? { groupId } : {};
+        const channels = await Channel.find(filter);
 
-    res.json(filtered);
+        res.json(channels);
+    } catch(err) {
+        console.error('Get channels error: ', err);
+        res.status(500).json({ error: 'Server error fetching channels '});
+    }
 });
 
 // POST /api/channels
-//creating directly here as well for phase 1
 router.post('/channels', async (req, res) => {
-    const { name, groupId } = req.body;
+    const { name, groupId, createdBy } = req.body;
 
-    if(!name || !groupId) {
-        return res.status(400).json({ error: 'Channel name and groupId are required' });
+    if(!name || !groupId || !createdBy) {
+        return res.status(400).json({ error: 'Channel name, groupId adn createdBy are required' });
     }
 
-    const channels = await readData('channels.json');
-    const groups = await readData('groups.json');
+    try {
+        const group = await Group.findById(groupId);
 
-    const group = groups.find(g => g.id === groupId);
+        if(!group) {
+            return res.status(404).json({ error: 'Group not found' });
+        }
 
-    if(!group) {
-        return res.status(404).json({ error: 'Group not found' });
+        //verify the creator is a mamber of the parent group
+        if(!group.members.some(m => m.toString() === createdBy)) {
+            return res.status(403).json({ error: 'Only group members can create channels' });
+        }
+
+        const newChannel = await Channel.create({
+            name,
+            groupId,
+            members: [createdBy]
+        });
+
+        group.channels.push(newChannel._id);
+        await group.save();
+
+        res.status(201).json(newChannel);
+    } catch(err) {
+        console.error('Create channel error: ', err);
+        res.status(500).json({ error: 'Server error creating channel' });
     }
-
-    const newChannel = {
-        id: crypto.randomUUID(), 
-        name: name,
-        groupId: groupId,
-        members: [...group.members]
-    }
-
-    channels.push(newChannel);
-    await writeData('channels.json', channels);
-
-    group.channels.push(newChannel.id);
-    await writeData('groups.json', groups);
-
-    res.status(201).json(newChannel);
 });
 
 module.exports = router;

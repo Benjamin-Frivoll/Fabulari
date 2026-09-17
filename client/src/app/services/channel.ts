@@ -18,7 +18,7 @@ export class Channel {
         return this.http.get<ChannelData[]>(`${this.apiUrl}/channels?groupId=${groupId}`);
     }
 
-    createChannel(name: string, groupId: string):Observable<ChannelData> {
-        return this.http.post<ChannelData>(`${this.apiUrl}/channels`, { name, groupId });
+    createChannel(name: string, groupId: string, createdBy: string): Observable<ChannelData> {
+        return this.http.post<ChannelData>(`${this.apiUrl}/channels`, { name, groupId, createdBy });
     }
 }
