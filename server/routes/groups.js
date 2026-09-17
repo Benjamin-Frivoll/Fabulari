@@ -1,29 +1,37 @@
 const express = require('express');
-const crypto = require('crypto');
-const { readData, writeData } = require('../data/storage');
+const Group = require('../models/Group');
+const User = require('../models/User');
 
 const router = express.Router();
 
-// GET api/groups
+// GET /api/groups
 router.get('/groups', async (req, res) => {
-    const groups = await readData('groups.json');
-    res.json(groups);
+    try {
+        const groups = await Group.find();
+        res.json(groups);
+    } catch(err) {
+        console.error('Get groups error: ', err);
+        res.status(500).json({ error: 'Server error fetching groups '});
+    }
 });
 
 // GET /api/groups/:id
 router.get('/groups/:id', async (req, res) => {
-    const groups = await readData('groups.json');
-    const group = groups.find(g => g.id === req.params.id);
+    try {
+        const group = await Group.findById(req.params.id);
 
-    if(!group) {
-        return res.status(404).json({ error: 'Group not found' });
+        if(!group) {
+            return res.status(404).json({ error: 'Group not found' });
+        }
+
+        res.json(group);
+    } catch(err) {
+        console.error('Get group error: ', err);
+        res.status(500).json({ error: 'Server error fething group' });
     }
-
-    res.json(group);
 });
 
 // POST /api/groups
-//i am creating groups directly for the phase 1 of the project
 router.post('/groups', async (req, res) => {
     const { name, description, ageLimit, colourTheme, createdBy } = req.body;
 
@@ -31,34 +39,32 @@ router.post('/groups', async (req, res) => {
         return res.status(400).json({ error: 'Group name and who created the group are required' });
     }
 
-    const groups = await readData('groups.json');
-    const users = await readData('users.json');
+    try {
+        const creator = await User.findById(createdBy);
 
-    const creator = users.find(u => u.id === createdBy);
+        if(!creator) {
+            return res.status(404).json({ error: 'Creating user not found' });
+        }
 
-    if(!creator) {
-        return res.status(404).json({ error: 'Creating user not found'});
+        const newGroup = await Group.create({
+            name,
+            description: description || '',
+            ageLimit: ageLimit || 0,
+            colourTheme: colourTheme || '#3366cc',
+            channels: [],
+            admins: [createdBy],
+            members: [createdBy],
+            bannedMembers: []
+        });
+
+        creator.groups.push(newGroup._id);
+        await creator.save();
+
+        res.status(201).json(newGroup);
+    } catch(err) {
+        console.error('Create group error: ', err);
+        res.status(500).json({ error: 'Server error creating group' });
     }
-
-    const newGroup = {
-        id: crypto.randomUUID(), 
-        name: name,
-        description: description || '',
-        ageLimit: ageLimit || 0,
-        colourTheme: colourTheme || '#3366cc',
-        channels: [],
-        admins: [createdBy],
-        members: [createdBy],
-        bannedMembers: []
-    };
-
-    groups.push(newGroup);
-    await writeData('groups.json', groups);
-
-    creator.groups.push(newGroup.id);
-    await writeData('users.json', users);
-
-    res.status(201).json(newGroup);
 });
 
 module.exports = router;

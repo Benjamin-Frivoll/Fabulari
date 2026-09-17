@@ -34,7 +34,7 @@ export class GroupCreate {
       return;
     }
 
-    if(!this.name.trim) {
+    if(!this.name.trim()) {
       this.errorMessage = 'Group name is required';
       return;
     }
