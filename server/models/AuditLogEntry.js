@@ -6,6 +6,9 @@ const auditLogEntrySchema = mongoose.Schema({
     target: { type: String, default: '' },
     details: { type: String, default: '' },
     timestamp: { type: Date, default: Date.now }
+}, {
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
 });
 
 module.exports = mongoose.model('AuditLogEntry', auditLogEntrySchema);

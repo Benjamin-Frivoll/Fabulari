@@ -9,6 +9,10 @@ const groupRequestSchema = new mongoose.Schema({
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
     reason: { type: String, default: '' },
     approvedGroupId: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', default: null }
-}, { timestamps: true });
+}, { 
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true } 
+});
 
 module.exports = mongoose.model('GroupRequest', groupRequestSchema);
