@@ -5,9 +5,6 @@ const User = require('../models/User');
 const router = express.Router();
 const SALT_ROUNDS = 10;
 
-const crypto = require('crypto');
-const { readData, writeData } = require('../data/storage');
-
 // POST api/register
 router.post('/register', async (req, res) => {
     const { email, password } = req.body;
@@ -25,15 +22,14 @@ router.post('/register', async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-        const newUser = {
-            id: crypto.randomUUID(),    //built in Node unique id generator(crypto.randomUUID())
+        const newUser = await User.create({
             email: email.toLowerCase(),
             username: '',
             password: hashedPassword,
             isSuperAdmin: false,
             groups: [],
             isBanned: false
-        };
+        });
 
         //never sending the password back,even hashed
         const { password: _, ...userWithoutPassword } = newUser.toObject();    //pulls password out into a throwaway variable(_) and puts the rest of user into userWithoutPassword
