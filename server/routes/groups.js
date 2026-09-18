@@ -33,17 +33,27 @@ router.get('/groups/:id', async (req, res) => {
 
 // POST /api/groups
 router.post('/groups', async (req, res) => {
-    const { name, description, ageLimit, colourTheme, createdBy } = req.body;
+    const { name, description, ageLimit, colourTheme, createdBy, actor } = req.body;
 
-    if(!name || !createdBy) {
-        return res.status(400).json({ error: 'Group name and who created the group are required' });
+    if(!name || !createdBy || !actor) {
+        return res.status(400).json({ error: 'Group name, createdBy and actor are required' });
     }
 
     try {
+        const admin = await User.findById(actor);
+
+        if(!admin) {
+            return res.status(404).json({ error: 'Actor user not found' });
+        }
+
+        if(!admin.isSuperAdmin) {
+            return res.status(403).json({ error: 'Only super admins can create groups' });
+        }
+
         const creator = await User.findById(createdBy);
 
         if(!creator) {
-            return res.status(404).json({ error: 'Creating user not found' });
+            return res.status(404).json({ error: 'creating user not found' });
         }
 
         const newGroup = await Group.create({

@@ -27,7 +27,9 @@ export class Group {
         return this.http.get<GroupData>(`${this.apiUrl}/groups/${id}`);
     }
 
-    createGroup(name: string, description: string, ageLimit: number, colourTheme: string, createdBy: string): Observable<GroupData> {
-        return this.http.post<GroupData>(`${this.apiUrl}/groups`, { name, description, ageLimit, colourTheme, createdBy });
+    requestGroup(groupName: string, description: string, ageLimit: number, colourTheme: string, requestedBy: string): Observable<any> {
+        return this.http.post(`${this.apiUrl}/group-requests`, { 
+            groupName, description, ageLimit, colourTheme, requestedBy 
+        });
     }
 }

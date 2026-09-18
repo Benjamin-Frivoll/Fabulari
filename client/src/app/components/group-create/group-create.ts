@@ -23,6 +23,7 @@ export class GroupCreate {
   ageLimit = 0;
   colourTheme = '#3366cc';
   errorMessage = '';
+  successMessage = '';
 
   onSubmit() {
     this.errorMessage = '';
@@ -39,9 +40,13 @@ export class GroupCreate {
       return;
     }
 
-    this.groupService.createGroup(this.name, this.description, this.ageLimit, this.colourTheme, currentUser.id).subscribe({
+    this.groupService.requestGroup(this.name, this.description, this.ageLimit, this.colourTheme, currentUser.id).subscribe({
       next: () => {
-        this.router.navigate(['/dashboard']);
+        this.successMessage = 'Group request submitted, waiting for admin approval';
+        this.cdr.markForCheck();
+        setTimeout(() => { 
+          this.router.navigate(['/dashboard']) 
+        }, 2000 );
       },
       error: (err) => {
         this.errorMessage = err.error?.error || "Failed to create group, please try again";
