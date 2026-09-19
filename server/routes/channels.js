@@ -35,8 +35,8 @@ router.post('/channels', async (req, res) => {
         }
 
         //verify the creator is a mamber of the parent group
-        if(!group.members.some(m => m.toString() === createdBy)) {
-            return res.status(403).json({ error: 'Only group members can create channels' });
+        if(!group.admins.some(a => a.toString() === createdBy)) {
+            return res.status(403).json({ error: 'Only group admins can create channels directly. Regular members should use /api/channel-requests instead.' });
         }
 
         const newChannel = await Channel.create({

@@ -25,6 +25,8 @@ export class Dashboard {
   selectedGroup: GroupData | null = null;
   channels: ChannelData[] = [];
   newChannelName = '';
+  successMessage = '';
+  errorMessage = '';
 
   //mock data
   mockGroupRequests = [
@@ -71,9 +73,20 @@ export class Dashboard {
       return;
     }
 
-    this.channelService.createChannel(this.newChannelName, this.selectedGroup.id, this.currentUser!.id).subscribe(newChannel => {
-      this.channels.push(newChannel);
-      this.newChannelName = '';
+    this.channelService.requestChannel(this.newChannelName, this.selectedGroup.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.successMessage = 'Channel request submitted, waiting for admin approval';
+        this.cdr.markForCheck();
+
+        setTimeout(() => {
+          this.successMessage = '';
+          this.newChannelName = '';
+        }, 2000);
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.error || 'Failed to submit channel request';
+        this.cdr.markForCheck();
+      }
     });
   }
 

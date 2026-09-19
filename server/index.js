@@ -5,6 +5,7 @@ const authRoutes = require('./routes/auth');
 const groupRoutes = require('./routes/groups');
 const channelRoutes = require('./routes/channels');
 const groupRequestRoutes = require('./routes/groupRequests');
+const channelRequestRoutes = require('./routes/channelRequests');
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use('/api', authRoutes);
 app.use('/api', groupRoutes);
 app.use('/api', channelRoutes);
 app.use('/api', groupRequestRoutes);
+app.use('/api', channelRequestRoutes);
 
 const PORT = 3000;
 

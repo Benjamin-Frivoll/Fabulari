@@ -57,6 +57,14 @@
           <button (click)="proposeChannel()">Propose a New Channel</button>
         </div>
 
+          @if (errorMessage) {
+            <p class="error">{{ errorMessage }}</p>
+          }
+
+          @if (successMessage) {
+            <p class="success">{{ successMessage }}</p>
+          }
+
         <h3 class="channel-requests-title">My Channel Requests</h3>
         <ul class="channel-request-list">
           @for (req of mockChannelRequests; track req.name) {
