@@ -21,8 +21,9 @@ export class ChannelRequest {
     list(actor: string, groupId?: string, status?: string): Observable<ChannelRequestData[]> {
         const groupParam = groupId ? `&groupId=${groupId}` : '';
         const statusParam = status ? `&status=${status}` : '';
+        const url = `${this.apiUrl}/channel-requests?actor=${actor}${groupParam}${statusParam}`;
 
-        return this.http.get<ChannelRequestData[]>(`$${this.apiUrl}/channel-requests?actor=${actor}${groupParam}${statusParam}`);
+        return this.http.get<ChannelRequestData[]>(url);
     }
 
     create(channelName: string, groupId: string, requestedBy: string, reason?: string): Observable<ChannelRequestData> {

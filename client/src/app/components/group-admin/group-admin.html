@@ -28,9 +28,9 @@
     <section class="requests-panel">
       <h3>Channel Requests</h3>
       <ul>
-        @for (request of mockChannelRequests; track request.id) {
+        @for (request of channelRequests; track request.id) {
           <li>
-            <strong>{{ request.name }}</strong>
+            <strong>{{ request.channelName }}</strong>
             @if (request.reason) {
               <p class="request-reason">{{ request.reason }}</p>
             }

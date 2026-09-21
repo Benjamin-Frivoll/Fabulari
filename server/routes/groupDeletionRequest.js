@@ -73,13 +73,13 @@ router.post('/group-deletion-requests', async (req, res) => {
 
 // GET /api/group-deletion-requests?actor=<userId>&status=<optional>
 router.get('/group-deletion-requests', async (req, res) => {
-    const { actor, status } = req.body;
+    const { actor, status } = req.query;
 
     try {
         const actorUser = await User.findById(actor);
 
         if(!actorUser) {
-            res.status(404).json({ error: 'Acting user not found' });
+            return res.status(404).json({ error: 'Acting user not found' });
         }
 
         const filter = {};
