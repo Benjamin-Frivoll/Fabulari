@@ -1,11 +1,15 @@
 import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
 import { Auth, User } from '../../services/auth';
+import { GroupRequest, GroupRequestData } from '../../services/group-request';
+import { GroupDeletionRequest, GroupDeletionRequestData } from '../../services/group-deletion-request';
+import { AuditLog, AuditLogEntryData } from '../../services/audit.log';
 
 @Component({
   selector: 'app-super-admin',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DatePipe],
   templateUrl: './super-admin.html',
   styleUrl: './super-admin.css',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -15,23 +19,21 @@ export class SuperAdmin implements OnInit {
   private authService = inject(Auth);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  private groupRequestService = inject(GroupRequest);
+  private groupDeletionRequestService = inject(GroupDeletionRequest);
+  private auditLogService = inject(AuditLog);
 
   currentUser: User | null = null;
   filterType = 'all';
 
+  groupRequests: GroupRequestData[] = [];
+  deletionRequests: GroupDeletionRequestData[] = [];
+  auditLog: AuditLogEntryData[] = [];
+  auditTypesList: string[] = ['all'];
+
+  errorMessage = '';
+
   //mock data
-  mockGroupRequests = [
-    { id: '1', name: 'group9', requestedBy: 'user3@test.com', description: 'Sports fans', ageLimit: 13, colourTheme: '#33cc33' },
-    { id: '2', name: 'group11', requestedBy: 'user5@test.com', description: 'Book club', ageLimit: 0, colourTheme: '#cccc33' },
-    { id: '3', name: 'group18', requestedBy: 'user6@test.com', description: 'Music club', ageLimit: 16, colourTheme: '#3333cc' },
-  ];
-
-  mockAuditLog = [
-    { id: '1', type: 'group_created', actor: 'user1 (SuperAdmin)', target: 'group4', details: 'Approved', timestamp: '20/08/2026 10:30' },
-    { id: '2', type: 'user_banned', actor: 'user12', target: 'user45', details: 'Ban user5, I don\'t like him', timestamp: '19/08/2026 12:43' },
-    { id: '3', type: 'user_registered', actor: 'system', target: 'user31', details: 'Account created', timestamp: '18/08/2026 10:45' },
-  ];
-
   mockBannedUsers = [
     { id: '67', email: 'user67@test.com' },
     { id: '69', email: 'user69@test.com' },
@@ -44,38 +46,124 @@ export class SuperAdmin implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-  }
 
-  get filteredAuditLog() {
-    if(this.filterType === 'all') {
-      return this.mockAuditLog;
+    if(!this.currentUser.isSuperAdmin) {
+      this.router.navigate(['/dashboard']);
+      return;
     }
 
-    return this.mockAuditLog.filter(entry => entry.type === this.filterType);
+    this.loadAll();
   }
 
-  get auditTypes(): string[] {
-    const types = this.mockAuditLog.map(e => e.type);
-    return ['all', ...new Set(types)];
+  loadAll() {
+    this.loadGroupRequests();
+    this.loadDeletionRequests();
+    this.loadAuditLog();
+    this.loadAuditLogTypes();
   }
 
-  approveGroup(request: { id: string, name: string }) {
-    this.mockGroupRequests = this.mockGroupRequests.filter(r => r.id !== request.id);
-    this.mockAuditLog.unshift({
-        id: crypto.randomUUID(),
-        type: 'group_created',
-        actor: this.currentUser?.email || 'SuperAdmin',
-        target: request.name,
-        details: 'Approved',
-        timestamp: new Date().toLocaleDateString('en-GB'),
+  loadGroupRequests() {
+    this.groupRequestService.list(this.currentUser!.id, 'pending').subscribe({
+      next: (requests) => {
+        this.groupRequests = requests;
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.showError(err)
     });
   }
 
-  rejectGroup(request: { id: string; name: string }) {
-    const reason = prompt('Enter a reasjon for rejection');
+  loadDeletionRequests() {
+    this.groupDeletionRequestService.list(this.currentUser!.id, 'pending').subscribe({
+      next: (requests) => {
+        this.deletionRequests = requests;
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
 
-    if(reason) {
-      this.mockGroupRequests = this.mockGroupRequests.filter(r => r.id !== request.id);
+  loadAuditLog() {
+    const type = this.filterType === 'all' ? undefined : this.filterType;
+
+    this.auditLogService.list(this.currentUser!.id, type).subscribe({
+      next: (entries) => {
+        this.auditLog = entries;
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  loadAuditLogTypes() {
+    this.auditLogService.listTypes(this.currentUser!.id).subscribe({
+      next: (types) => {
+        this.auditTypesList = ['all', ...types];
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  onFilterChange() {
+    this.loadAuditLog();
+  }
+
+  approveGroup(request: GroupRequestData) {
+    this.groupRequestService.approve(request.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.loadGroupRequests();
+        this.loadAuditLog();
+        this.loadAuditLogTypes();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  rejectGroup(request: GroupRequestData) {
+    const reason = prompt('Enter a reason for rejection');
+
+    if(!reason) {
+      return;
     }
+
+    this.groupRequestService.reject(request.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.loadGroupRequests();
+        this.loadAuditLog();
+        this.loadAuditLogTypes();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  approveDeletion(request: GroupDeletionRequestData) {
+    this.groupDeletionRequestService.approve(request.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.loadDeletionRequests();
+        this.loadAuditLog();
+        this.loadAuditLogTypes();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  rejectDeletion(request: GroupDeletionRequestData) {
+    this.groupDeletionRequestService.reject(request.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.loadDeletionRequests();
+        this.loadAuditLog();
+        this.loadAuditLogTypes();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  private showError(err: any) {
+    this.errorMessage = err.error?.error || 'Something went wrong';
+    this.cdr.markForCheck();
+
+    setTimeout(() => {
+      this.errorMessage = '';
+      this.cdr.markForCheck();
+    }, 3000);
   }
 }

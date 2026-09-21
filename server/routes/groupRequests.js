@@ -71,7 +71,7 @@ router.get('/group-requests', async (req,res) => {
             return res.status(404).json({ error: 'Actor user not found' });
         }
 
-        const filter = [];
+        const filter = {};
 
         if(status) {
             filter.status = status;
@@ -85,7 +85,7 @@ router.get('/group-requests', async (req,res) => {
         const requests = await GroupRequest.find(filter).populate('requestedBy', 'email username');
         res.json(requests);
     } catch(err) {
-        console.error('Get group requests error: ', error);
+        console.error('Get group requests error: ', err);
         res.status(500).json({ error: 'Server error fetching group requests' });
     }
 });

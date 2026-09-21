@@ -4,17 +4,47 @@
     <a routerLink="/dashboard">Back to Dashboard</a>
   </header>
 
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
   <div class="admin-body">
     <section class="requests-panel">
       <h3>Pending Group Requests</h3>
+      @if (groupRequests.length === 0) {
+        <p>No pending group requests</p>
+      }
       <ul>
-        @for (request of mockGroupRequests; track request.id) {
+        @for (request of groupRequests; track request.id) {
           <li>
-            <strong>{{ request.name }}</strong>
-            <p>Requested by: {{ request.requestedBy }}</p>
+            <strong>{{ request.groupName }}</strong>
+            <p>Requested by: {{ request.requestedBy?.email || request.requestedBy }}</p>
             <p>{{ request.description }}</p>
+            @if (request.reason) {
+              <p>Reason: {{ request.reason }}</p>
+            }
             <button class="approve" (click)="approveGroup(request)">Approve</button>
             <button class="reject" (click)="rejectGroup(request)">Reject</button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="requests-panel">
+      <h3>Pending Group Deletion Requests</h3>
+      @if (deletionRequests.length === 0) {
+        <p>No pending deletion requests</p>
+      }
+      <ul>
+        @for (request of deletionRequests; track request.id) {
+          <li>
+            <strong>{{ request.groupId?.name || 'Unknown group' }}</strong>
+            <p>Requested by: {{ request.requestedBy?.email || request.requestedBy }}</p>
+            @if (request.reason) {
+              <p>Reason: {{ request.reason }}</p>
+            }
+            <button class="approve" (click)="approveDeletion(request)">Approve</button>
+            <button class="reject" (click)="rejectDeletion(request)">Reject</button>
           </li>
         }
       </ul>
@@ -24,8 +54,8 @@
       <h3>Audit Log</h3>
       <div class="filter-bar">
         <label>Filter by type:</label>
-        <select [(ngModel)]="filterType">
-          @for (type of auditTypes; track type) {
+        <select [(ngModel)]="filterType" (ngModelChange)="onFilterChange()">
+          @for (type of auditTypesList; track type) {
             <option [value]="type">{{ type }}</option>
           }
         </select>
@@ -42,13 +72,13 @@
           </tr>
         </thead>
         <tbody>
-          @for (entry of filteredAuditLog; track entry.id) {
+          @for (entry of auditLog; track entry.id) {
             <tr>
               <td>{{ entry.type }}</td>
-              <td>{{ entry.actor }}</td>
+              <td>{{ entry.actor?.email || entry.actor }}</td>
               <td>{{ entry.target }}</td>
               <td>{{ entry.details }}</td>
-              <td>{{ entry.timestamp }}</td>
+              <td>{{ entry.timestamp | date:'short' }}</td>
             </tr>
           }
         </tbody>
@@ -57,6 +87,7 @@
 
     <section class="banned-panel">
       <h3>Banned Users</h3>
+      <p><em>(Backend integration pending)</em></p>
       <ul>
         @for (user of mockBannedUsers; track user.id) {
           <li>{{ user.email }}</li>

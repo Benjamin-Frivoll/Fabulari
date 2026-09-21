@@ -8,7 +8,7 @@ export interface AuditLogEntryData {
     actor: any;
     target: string;
     details: string;
-    timeStamp: string;
+    timestamp: string;
 }
 
 @Service()
