@@ -1,6 +1,6 @@
 const express = require('express');
-const AuditLogEntry = require('../models/AuditLogEntry');
-const User = require('../models/User');
+const { getDb } = require('../data/db');
+const { toObjectId, toClientList, attachRef } = require('../utils/dbHelpers');
 
 const router = express.Router();
 
@@ -8,8 +8,17 @@ const router = express.Router();
 router.get('/audit-log', async (req, res) => {
     const { actor, type, limit } = req.query;
 
+    const actorId = toObjectId(actor);
+
+    if(!actorId) {
+        return res.status(400).json({ error: 'Invalid or missing actor id' });
+    }
+
     try {
-        const actorUser = await User.findById(actor);
+        const users = getDb().collection('users');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const actorUser = await users.findOne({ _id: actorId });
 
         if(!actorUser) {
             return res.status(404).json({ error: 'Acting user not found' });
@@ -18,7 +27,7 @@ router.get('/audit-log', async (req, res) => {
         if(!actorUser.isSuperAdmin) {
             return res.status(403).json({ error: 'Super-Admin permission required' });
         }
-        
+
         const filter = {};
 
         if(type) {
@@ -27,9 +36,11 @@ router.get('/audit-log', async (req, res) => {
 
         const parsedLimit = Math.min(parseInt(limit, 10) || 100, 500);
 
-        const entries = await AuditLogEntry.find(filter).sort({ timestamp: -1 }).limit(parsedLimit).populate('actor', 'email username');
+        const entries = await auditLog.find(filter).sort({ timestamp: -1 }).limit(parsedLimit).toArray();
 
-        res.json(entries);
+        await attachRef(getDb(), entries, 'actor', 'users', { email: 1, username: 1 });
+
+        res.json(toClientList(entries));
     } catch(err) {
         console.error('Get audit log error: ', err);
         res.status(500).json({ error: 'Server error fetching audit log' });
@@ -37,12 +48,21 @@ router.get('/audit-log', async (req, res) => {
 });
 
 // GET /api/audit-log/types?actor=<userId>
-// returns distinct types in the audit log dropdown after filtering
+// returns the distinct types for the audit log filter dropdown
 router.get('/audit-log/types', async (req, res) => {
     const { actor } = req.query;
 
+    const actorId = toObjectId(actor);
+
+    if(!actorId) {
+        return res.status(400).json({ error: 'Invalid or missing actor id' });
+    }
+
     try {
-        const actorUser = await User.findById(actor);
+        const users = getDb().collection('users');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const actorUser = await users.findOne({ _id: actorId });
 
         if(!actorUser) {
             return res.status(404).json({ error: 'Acting user not found' });
@@ -52,7 +72,8 @@ router.get('/audit-log/types', async (req, res) => {
             return res.status(403).json({ error: 'Super-Admin permission required' });
         }
 
-        const types = await AuditLogEntry.distinct('type');
+        const types = await auditLog.distinct('type');
+
         res.json(types);
     } catch(err) {
         console.error('Get audit log types error: ', err);
