@@ -1,6 +1,6 @@
 const express = require('express');
-const Channel = require('../models/Channel');
-const Group = require('../models/Group');
+const { getDb } = require('../data/db');
+const { toObjectId, toClient, toClientList } = require('../utils/dbHelpers');
 
 const router = express.Router();
 
@@ -9,10 +9,20 @@ router.get('/channels', async (req, res) => {
     const { groupId } = req.query;
 
     try {
-        const filter = groupId ? { groupId } : {};
-        const channels = await Channel.find(filter);
+        let filter = {};
 
-        res.json(channels);
+        if(groupId) {
+            const gid = toObjectId(groupId);
+
+            if(!gid) {
+                return res.status(400).json({ error: 'Invalid group id' });
+            }
+
+            filter = { groupId: gid };   // cast to ObjectId, or this never matches
+        }
+
+        const channels = await getDb().collection('channels').find(filter).toArray();
+        res.json(toClientList(channels));
     } catch(err) {
         console.error('Get channels error: ', err);
         res.status(500).json({ error: 'Server error fetching channels '});
@@ -24,31 +34,45 @@ router.post('/channels', async (req, res) => {
     const { name, groupId, createdBy } = req.body;
 
     if(!name || !groupId || !createdBy) {
-        return res.status(400).json({ error: 'Channel name, groupId adn createdBy are required' });
+        return res.status(400).json({ error: 'Channel name, groupId and createdBy are required' });
+    }
+
+    const gid = toObjectId(groupId);
+    const creatorId = toObjectId(createdBy);
+
+    if(!gid || !creatorId) {
+        return res.status(400).json({ error: 'Invalid groupId or createdBy id' });
     }
 
     try {
-        const group = await Group.findById(groupId);
+        const groups = getDb().collection('groups');
+        const channels = getDb().collection('channels');
+
+        const group = await groups.findOne({ _id: gid });
 
         if(!group) {
             return res.status(404).json({ error: 'Group not found' });
         }
 
-        //verify the creator is a mamber of the parent group
+        // only group admins can create channels directly
         if(!group.admins.some(a => a.toString() === createdBy)) {
             return res.status(403).json({ error: 'Only group admins can create channels directly. Regular members should use /api/channel-requests instead.' });
         }
 
-        const newChannel = await Channel.create({
+        const newChannel = {
             name,
-            groupId,
-            members: [createdBy]
-        });
+            groupId: gid,
+            members: [creatorId],
+            createdAt: new Date(),
+            updatedAt: new Date()
+        };
 
-        group.channels.push(newChannel._id);
-        await group.save();
+        const result = await channels.insertOne(newChannel);
+        newChannel._id = result.insertedId;
 
-        res.status(201).json(newChannel);
+        await groups.updateOne({ _id: gid }, { $push: { channels: newChannel._id } });
+
+        res.status(201).json(toClient(newChannel));
     } catch(err) {
         console.error('Create channel error: ', err);
         res.status(500).json({ error: 'Server error creating channel' });
@@ -56,4 +80,3 @@ router.post('/channels', async (req, res) => {
 });
 
 module.exports = router;
-

@@ -1,7 +1,7 @@
 const { ObjectId } = require('mongodb');
 
 function toObjectId(id) {
-    if(!id || !Object.isValid(id)) {
+    if(!id || !ObjectId.isValid(id)) {
         return null;
     }
 
@@ -20,7 +20,7 @@ function toClientList(docs) {
     return docs.map(toClient);
 }
 
-async function attatchRef(db, docs, field, collectionName, projection) {
+async function attachRef(db, docs, field, collectionName, projection) {
     const list = Array.isArray(docs) ? docs : [docs];
     const ids = [...new Set(
         list.map(d => d[field]).filter(Boolean).map(id => id.toString())
@@ -43,4 +43,4 @@ async function attatchRef(db, docs, field, collectionName, projection) {
     return docs
 }
 
-module.exports = { toObjectId, toClient, toClientList, attatchRef };
+module.exports = { toObjectId, toClient, toClientList, attachRef };

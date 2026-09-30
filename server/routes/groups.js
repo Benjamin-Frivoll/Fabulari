@@ -1,14 +1,14 @@
 const express = require('express');
-const Group = require('../models/Group');
-const User = require('../models/User');
+const { getDb } = require('../data/db');
+const { toObjectId, toClient, toClientList } = require('../utils/dbHelpers');
 
 const router = express.Router();
 
 // GET /api/groups
 router.get('/groups', async (req, res) => {
     try {
-        const groups = await Group.find();
-        res.json(groups);
+        const groups = await getDb().collection('groups').find({}).toArray();
+        res.json(toClientList(groups));
     } catch(err) {
         console.error('Get groups error: ', err);
         res.status(500).json({ error: 'Server error fetching groups '});
@@ -17,17 +17,23 @@ router.get('/groups', async (req, res) => {
 
 // GET /api/groups/:id
 router.get('/groups/:id', async (req, res) => {
+    const groupId = toObjectId(req.params.id);
+
+    if(!groupId) {
+        return res.status(400).json({ error: 'Invalid group id' });
+    }
+
     try {
-        const group = await Group.findById(req.params.id);
+        const group = await getDb().collection('groups').findOne({ _id: groupId });
 
         if(!group) {
             return res.status(404).json({ error: 'Group not found' });
         }
 
-        res.json(group);
+        res.json(toClient(group));
     } catch(err) {
         console.error('Get group error: ', err);
-        res.status(500).json({ error: 'Server error fething group' });
+        res.status(500).json({ error: 'Server error fetching group' });
     }
 });
 
@@ -39,8 +45,18 @@ router.post('/groups', async (req, res) => {
         return res.status(400).json({ error: 'Group name, createdBy and actor are required' });
     }
 
+    const actorId = toObjectId(actor);
+    const creatorId = toObjectId(createdBy);
+
+    if(!actorId || !creatorId) {
+        return res.status(400).json({ error: 'Invalid actor or createdBy id' });
+    }
+
     try {
-        const admin = await User.findById(actor);
+        const users = getDb().collection('users');
+        const groups = getDb().collection('groups');
+
+        const admin = await users.findOne({ _id: actorId });
 
         if(!admin) {
             return res.status(404).json({ error: 'Actor user not found' });
@@ -50,27 +66,31 @@ router.post('/groups', async (req, res) => {
             return res.status(403).json({ error: 'Only super admins can create groups' });
         }
 
-        const creator = await User.findById(createdBy);
+        const creator = await users.findOne({ _id: creatorId });
 
         if(!creator) {
             return res.status(404).json({ error: 'creating user not found' });
         }
 
-        const newGroup = await Group.create({
+        const newGroup = {
             name,
             description: description || '',
             ageLimit: ageLimit || 0,
             colourTheme: colourTheme || '#3366cc',
             channels: [],
-            admins: [createdBy],
-            members: [createdBy],
-            bannedMembers: []
-        });
+            admins: [creatorId],
+            members: [creatorId],
+            bannedMembers: [],
+            createdAt: new Date(),
+            updatedAt: new Date()
+        };
 
-        creator.groups.push(newGroup._id);
-        await creator.save();
+        const result = await groups.insertOne(newGroup);
+        newGroup._id = result.insertedId;
 
-        res.status(201).json(newGroup);
+        await users.updateOne({ _id: creatorId }, { $push: { groups: newGroup._id } });
+
+        res.status(201).json(toClient(newGroup));
     } catch(err) {
         console.error('Create group error: ', err);
         res.status(500).json({ error: 'Server error creating group' });
