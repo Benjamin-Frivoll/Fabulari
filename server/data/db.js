@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const { MongoClient } = require('mongodb');
 
 const MONGO_URI = 'mongodb://127.0.0.1:27017/chatapp';
@@ -8,14 +7,14 @@ let db = null;
 
 async function connectDB() {
     try {
-        await mongoose.connect(MONGO_URI);
-
         await client.connect();
-        db = client.db();
+        db = client.db(); // 'chatapp', taken from the URI
 
+        // Mongoose gave us `unique: true` on User.email for free.
+        // With the native driver we build that index ourselves.
         await db.collection('users').createIndex({ email: 1 }, { unique: true });
 
-        console.log('MongoDB connected (mogoose + native driver, mid migration)');
+        console.log('MongoDB connected (native driver)');
     } catch (err) {
         console.error('MongoDB connection error: ', err);
         process.exit(1);
@@ -23,8 +22,8 @@ async function connectDB() {
 }
 
 function getDb() {
-    if(!db) {
-        throw new Error('Database not connected yet - cann connectDB() first');
+    if (!db) {
+        throw new Error('Database not connected yet - call connectDB() first');
     }
     return db;
 }
