@@ -1,21 +1,24 @@
 const express = require('express');
-const GroupDeletionRequest = require('../models/GroupDeletionRequest');
-const Channel = require('../models/Channel');
-const Group = require('../models/Group');
-const User = require('../models/User');
-const AuditLogEntry = require('../models/AuditLogEntry');
-const ChannelRequest = require('../models/ChannelRequest');
+const { getDb } = require('../data/db');
+const { toObjectId, toClient, toClientList, attachRef } = require('../utils/dbHelpers');
 
 const router = express.Router();
 
-//verifying the actor is a super-admin
+// verifying the actor is a super-admin
 async function requireSuperAdmin(actorId, res) {
     if(!actorId) {
         res.status(400).json({ error: 'Actor id required' });
         return null;
     }
 
-    const actor = await User.findById(actorId);
+    const oid = toObjectId(actorId);
+
+    if(!oid) {
+        res.status(400).json({ error: 'Invalid actor id' });
+        return null;
+    }
+
+    const actor = await getDb().collection('users').findOne({ _id: oid });
 
     if(!actor) {
         res.status(404).json({ error: 'Acting user not found' });
@@ -38,33 +41,48 @@ router.post('/group-deletion-requests', async (req, res) => {
         return res.status(400).json({ error: 'GroupId and requestedBy are required' });
     }
 
+    const gid = toObjectId(groupId);
+    const requesterId = toObjectId(requestedBy);
+
+    if(!gid || !requesterId) {
+        return res.status(400).json({ error: 'Invalid groupId or requestedBy id' });
+    }
+
     try {
-        const group = await Group.findById(groupId);
+        const groups = getDb().collection('groups');
+        const deletionRequests = getDb().collection('groupdeletionrequests');
+
+        const group = await groups.findOne({ _id: gid });
 
         if(!group) {
-            res.status(404).json({ error: 'Group not found' });
+            return res.status(404).json({ error: 'Group not found' });
         }
 
-        //only group admin can request group deletion
+        // only group admins can request group deletion
         if(!group.admins.some(a => a.toString() === requestedBy)) {
             return res.status(403).json({ error: 'Only group admins can request their group to be deleted' });
         }
 
-        //prevent duplicate deletion requests from happening
-        const existing = await GroupDeletionRequest.findOne({ groupId, status: 'pending' });
+        // prevent duplicate pending deletion requests
+        const existing = await deletionRequests.findOne({ groupId: gid, status: 'pending' });
 
         if(existing) {
             return res.status(409).json({ error: 'A pending deletion request for this group already exists' });
         }
 
-        const newRequest = await GroupDeletionRequest.create({
-            groupId,
-            requestedBy,
+        const newRequest = {
+            groupId: gid,
+            requestedBy: requesterId,
+            status: 'pending',
             reason: reason || '',
-            status: 'pending'
-        });
+            createdAt: new Date(),
+            updatedAt: new Date()
+        };
 
-        res.status(201).json(newRequest);
+        const result = await deletionRequests.insertOne(newRequest);
+        newRequest._id = result.insertedId;
+
+        res.status(201).json(toClient(newRequest));
     } catch(err) {
         console.error('Create group deletion request error: ', err);
         res.status(500).json({ error: 'Server error creating group deletion request' });
@@ -75,8 +93,17 @@ router.post('/group-deletion-requests', async (req, res) => {
 router.get('/group-deletion-requests', async (req, res) => {
     const { actor, status } = req.query;
 
+    const actorId = toObjectId(actor);
+
+    if(!actorId) {
+        return res.status(400).json({ error: 'Invalid or missing actor id' });
+    }
+
     try {
-        const actorUser = await User.findById(actor);
+        const users = getDb().collection('users');
+        const deletionRequests = getDb().collection('groupdeletionrequests');
+
+        const actorUser = await users.findOne({ _id: actorId });
 
         if(!actorUser) {
             return res.status(404).json({ error: 'Acting user not found' });
@@ -88,14 +115,17 @@ router.get('/group-deletion-requests', async (req, res) => {
             filter.status = status;
         }
 
-        //super-admin sees everything, group admin only sees requests they have submitted
+        // super-admin sees everything, group admin only sees requests they submitted
         if(!actorUser.isSuperAdmin) {
-            filter.requestedBy = actor;
+            filter.requestedBy = actorId;
         }
 
-        const requests = await GroupDeletionRequest.find(filter).populate('requestedBy', 'email username').populate('groupId', 'name');
+        const requests = await deletionRequests.find(filter).toArray();
 
-        res.json(requests);
+        await attachRef(getDb(), requests, 'requestedBy', 'users', { email: 1, username: 1 });
+        await attachRef(getDb(), requests, 'groupId', 'groups', { name: 1 });
+
+        res.json(toClientList(requests));
     } catch(err) {
         console.error('Get group deletion requests error: ', err);
         res.status(500).json({ error: 'Server error fetching group deletion requests' });
@@ -113,17 +143,30 @@ router.patch('/group-deletion-requests/:id/approve', async (req, res) => {
             return;
         }
 
-        const request = await GroupDeletionRequest.findById(req.params.id);
+        const requestId = toObjectId(req.params.id);
+
+        if(!requestId) {
+            return res.status(400).json({ error: 'Invalid request id' });
+        }
+
+        const deletionRequests = getDb().collection('groupdeletionrequests');
+        const groups = getDb().collection('groups');
+        const channels = getDb().collection('channels');
+        const channelRequests = getDb().collection('channelrequests');
+        const users = getDb().collection('users');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const request = await deletionRequests.findOne({ _id: requestId });
 
         if(!request) {
-            res.status(404).json({ error: 'Group deletion request not found' });
+            return res.status(404).json({ error: 'Group deletion request not found' });
         }
 
         if(request.status !== 'pending') {
             return res.status(409).json({ error: 'Request is not pending' });
         }
 
-        const group = await Group.findById(request.groupId);
+        const group = await groups.findOne({ _id: request.groupId });
 
         if(!group) {
             return res.status(404).json({ error: 'Group not found' });
@@ -132,34 +175,39 @@ router.patch('/group-deletion-requests/:id/approve', async (req, res) => {
         const groupName = group.name;
         const groupId = group._id;
 
-        //Delete all channels in the group
-        await Channel.deleteMany({ groupId });
+        // 1. delete all channels in the group
+        await channels.deleteMany({ groupId });
 
-        //Delete pending channel request for that group
-        await ChannelRequest.deleteMany({ groupId, status: 'pending' });
+        // 2. delete pending channel requests for that group
+        await channelRequests.deleteMany({ groupId, status: 'pending' });
 
-        //Prune current group id from every users group(s) array
-        await User.updateMany({ groups: groupId }, { $pull: { groups: groupId } });
+        // 3. prune this group id from every user's groups array
+        await users.updateMany({ groups: groupId }, { $pull: { groups: groupId } });
 
-        //Delete group itself
-        await Group.deleteOne();
+        // 4. delete the group itself - explicit filter (old code called deleteOne() with none)
+        await groups.deleteOne({ _id: groupId });
 
-        request.status = 'approved';
-        await request.save();
+        await deletionRequests.updateOne(
+            { _id: requestId },
+            { $set: { status: 'approved', updatedAt: new Date() } }
+        );
 
-        await AuditLogEntry.create({
+        await auditLog.insertOne({
             type: 'group_deleted',
             actor: admin._id,
             target: groupId.toString(),
-            details: `Approved deletion of group "${groupName}"`
+            details: `Approved deletion of group "${groupName}"`,
+            timestamp: new Date()
         });
 
-        res.json({ request, deletedGroupId: groupId });
+        request.status = 'approved';
+
+        res.json({ request: toClient(request), deletedGroupId: groupId.toString() });
     } catch(err) {
         console.error('Approve group deletion request error: ', err);
         res.status(500).json({ error: 'Server error approving group deletion request' });
     }
-}); 
+});
 
 // PATCH /api/group-deletion-requests/:id/reject
 router.patch('/group-deletion-requests/:id/reject', async (req, res) => {
@@ -172,7 +220,16 @@ router.patch('/group-deletion-requests/:id/reject', async (req, res) => {
             return;
         }
 
-        const request = await GroupDeletionRequest.findById(req.params.id);
+        const requestId = toObjectId(req.params.id);
+
+        if(!requestId) {
+            return res.status(400).json({ error: 'Invalid request id' });
+        }
+
+        const deletionRequests = getDb().collection('groupdeletionrequests');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const request = await deletionRequests.findOne({ _id: requestId });
 
         if(!request) {
             return res.status(404).json({ error: 'group deletion request not found' });
@@ -182,17 +239,22 @@ router.patch('/group-deletion-requests/:id/reject', async (req, res) => {
             return res.status(409).json({ error: 'Request is not pending' });
         }
 
-        request.status = 'rejected';
-        await request.save();
+        await deletionRequests.updateOne(
+            { _id: requestId },
+            { $set: { status: 'rejected', updatedAt: new Date() } }
+        );
 
-        await AuditLogEntry.create({
+        await auditLog.insertOne({
             type: 'group_deletion_request_rejected',
             actor: admin._id,
             target: request._id.toString(),
-            details: `Rejected deletion request for group id ${request.groupId}`
+            details: `Rejected deletion request for group id ${request.groupId}`,
+            timestamp: new Date()
         });
 
-        res.json(request);
+        request.status = 'rejected';
+
+        res.json(toClient(request));
     } catch(err) {
         console.error('Reject group deletion request error: ', err);
         res.status(500).json({ error: 'Server error rejecting group deletion request' });
