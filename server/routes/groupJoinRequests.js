@@ -1,6 +1,7 @@
 const express = require('express');
 const { getDb } = require('../data/db');
 const { toObjectId, toClient, toClientList, attachRef } = require('../utils/dbHelpers');
+const { Timestamp } = require('mongodb');
 
 const router = express.Router();
 
@@ -88,5 +89,109 @@ router.post('/group-join-requests', async (req, res) => {
     } catch(err) {
         console.error('Create group join request error: ', err);
         res.status(500).json({ error: 'Server error creating group join request' });
+    }
+});
+
+// GET api/group-join-requests?actor=<userId>&status=<optional>
+router.get('/group-join-requests', async (req, res) => {
+    const { actor, status } = req.query;
+
+    const actorId = toObjectId(actor);
+
+    if(!actorId) {
+        return res.status(400).json({ error: 'Invalid or missing actor id' });
+    }
+
+    try {
+        const users = getDb().collection('users');
+        const groups = getDb().collection('grooups');
+        const joinRequests = getDb().collection('groupjoinrequests');
+
+        const actorUser = await users.findOne({ _id: actorId });
+
+        if(!actorUser) {
+            return res.status(404).json({ error: 'Acting user not found' });
+        }
+
+        const filter = {};
+
+        if(status) {
+            filter.status = status;
+        }
+
+        if(!actorUser.isSuperAdmin) {
+            const adminGroups = await groups.find({ admins: actorId }, { projection: { _id: 1 } } ).toArray();
+            const adminGroupIds = adminGroups.map(g => g._id);
+
+            filter.$or = [
+                { requestedBy: actorId },
+                { groupId: { $in: adminGroupIds } }
+            ];
+        }
+
+        const requests = await joinRequests.find(filter).toArray();
+
+        await attachRef(getDb(), requests, 'requestedBy', 'users', { email: 1, username: 1 });
+        await attachRef(getDb(), requests, 'groupId', 'groups', { name: 1 });
+
+        res.json(toClientList(requests));
+    } catch(err) {
+        console.error('Get group join requests error: ', err),
+        res.status(500).json({ error: 'Server error fetching group requests' });
+    }
+});
+
+// PATCH /api/group-join-requests/:id/approve
+router.patch('/group-join-requests/:id/approve', async (req, res) => {
+    const actor = req.body;
+
+    try {
+        const requestId = toObjectId(req.params.id);
+
+        if(!requestId) {
+            return res.status(400).json({ error: 'Invalid request id' });
+        }
+
+        const joinRequests = getDb().collection('groupjoinrequests');
+        const groups = getDb().collection('groups');
+        const users = getDb().collection('users');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const request = await joinRequests.findOne({ _id: requestId });
+
+        if(!request) {
+            return res.status(404).json({ error: 'Group join request not found' });
+        }
+
+        if(request.status !== 'pending') {
+            return res.status(409).json({ error: 'Request is not pending' });
+        }
+
+        const group = await requireGroupAdmin(actor, request.groupId, res);
+
+        if(!group) {
+            return;
+        }
+
+        //add user to group members and add group to users group
+        await groups.updateOne({ _id: request.groupId }, { $addToSet: { members: request.requestedBy } });
+        await users.updateOne({ _id: request.requestedBy }, { $addToSet: { groups: request.groupId }});
+
+        await joinRequests.updateOne({ _id: requestId }, { $set: { status: 'approved', updatedAt: new Date() } });
+
+        await auditLog.insertOne({
+            type: 'group_join_approved',
+            actor: toObjectId(actor),
+            target: request.groupId.toString(),
+            details: `Approved join request for group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        request.status = 'approved';
+
+        res.json(toClient(request));
+    } catch(err) {
+        console.error('Approve group join request error: ', err);
+        res.status(500).json({ error: 'Server error approving group join request'});
     }
 });
