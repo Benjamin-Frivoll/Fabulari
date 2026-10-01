@@ -1,9 +1,12 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { Auth, User } from '../../services/auth';
 import { Group, GroupData } from '../../services/group';
 import { Channel, ChannelData } from '../../services/channel';
+import { Message, MessageData } from '../../services/message';
+import { SocketService, Presence } from '../../services/socket';
 
 @Component({
   selector: 'app-chat-room',
@@ -13,13 +16,16 @@ import { Channel, ChannelData } from '../../services/channel';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 
-export class ChatRoom implements OnInit {
+export class ChatRoom implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private authService = inject(Auth);
   private groupService = inject(Group);
   private channelService = inject(Channel);
+  private messageService = inject(Message);
+  private socketService = inject(SocketService);
   private cdr = inject(ChangeDetectorRef);
+  private zone = inject(NgZone);
 
   currentUser: User | null = null;
   group: GroupData | null = null;
@@ -27,23 +33,17 @@ export class ChatRoom implements OnInit {
   channels: ChannelData[] = [];
   messageText = '';
 
-  //mock data
-  messages = [
-    { sender: 'anna@test.com', text: 'Hey world', isAdmin: false },
-    { sender: 'casper@mock.com', text: 'it`s hello world...', isAdmin: true },
-    { sender: 'anna@test.com', text: 'whatever', isAdmin: false },
-  ];
+  messages: MessageData[] = [];
+  notifications: { text: string; type: string }[] = [];
 
-  notifications = [
-    { text: 'anna joined the chat', type: 'join' },
-    { text: 'yoel left the chat', type: 'leave' },
-  ];
-
+  // STILL MOCK - a real online roster needs server-side room tracking
   onlineUsers = [
     { name: 'anna@test.com', isAdmin: false },
     { name: 'casper@mock.com', isAdmin: true },
     { name: 'you', isAdmin: false },
   ];
+
+  private subs: Subscription[] = [];
 
   ngOnInit() {
     this.currentUser = this.authService.getCurrentUser();
@@ -56,6 +56,42 @@ export class ChatRoom implements OnInit {
     const groupId = this.route.snapshot.paramMap.get('groupId');
     const channelId = this.route.snapshot.paramMap.get('channelId');
 
+    // open the socket once and identify ourselves
+    this.socketService.connect(this.currentUser.id);
+
+    // live incoming messages
+    this.subs.push(
+      this.socketService.onNewMessage().subscribe(msg => {
+        // socket callbacks fire OUTSIDE Angular's zone, so we re-enter it
+        // to make change detection run
+        this.zone.run(() => {
+          if(this.channel && msg.channelId === this.channel.id) {
+            this.messages.push(msg);
+            this.cdr.markForCheck();
+          }
+        });
+      })
+    );
+
+    // join / leave notifications
+    this.subs.push(
+      this.socketService.onPresence().subscribe((p: Presence) => {
+        this.zone.run(() => {
+          this.notifications.push({ text: p.text, type: p.type });
+          this.cdr.markForCheck();
+        });
+      })
+    );
+
+    // surface server-side errors (e.g. not a channel member)
+    this.subs.push(
+      this.socketService.onError().subscribe(errMsg => {
+        this.zone.run(() => {
+          console.error('Socket error: ', errMsg);
+        });
+      })
+    );
+
     if(groupId) {
       this.groupService.getGroup(groupId).subscribe(group => {
         this.group = group;
@@ -64,27 +100,61 @@ export class ChatRoom implements OnInit {
 
       this.channelService.getChannels(groupId).subscribe(channels => {
         this.channels = channels;
-        this.channel = channels.find(c => c.id === channelId) || null;
+        const initial = channels.find(c => c.id === channelId) || null;
+
+        if(initial) {
+          this.enterChannel(initial);
+        }
+
         this.cdr.markForCheck();
       });
     }
   }
 
+  private enterChannel(channel: ChannelData) {
+    // leave the previous room if switching
+    if(this.channel && this.channel.id !== channel.id) {
+      this.socketService.leaveChannel(this.channel.id);
+    }
+
+    this.channel = channel;
+    this.messages = [];
+    this.notifications = [];
+
+    // load history over HTTP
+    this.messageService.getMessages(channel.id, this.currentUser!.id).subscribe(history => {
+      this.messages = history;
+      this.cdr.markForCheck();
+    });
+
+    // join the room for live updates
+    this.socketService.joinChannel(channel.id);
+  }
+
   sendMessage() {
-    if(!this.messageText.trim()) {
+    if(!this.messageText.trim() || !this.channel) {
       return;
     }
 
-    this.messages.push({
-      sender: this.currentUser?.email || 'you',
-      text: this.messageText,
-      isAdmin: this.group?.admins.includes(this.currentUser?.id || '') || false,
-    });
+    this.socketService.sendMessage(this.channel.id, this.messageText);
     this.messageText = '';
   }
 
   switchChannel(channel: ChannelData) {
-    this.channel = channel;
+    this.enterChannel(channel);
     this.router.navigate(['/dashboard/group', this.group?.id, 'channel', channel.id]);
+  }
+
+  isAdminAuthor(msg: MessageData): boolean {
+    return this.group?.admins.includes(msg.author?.id) ?? false;
+  }
+
+  ngOnDestroy() {
+    if(this.channel) {
+      this.socketService.leaveChannel(this.channel.id);
+    }
+
+    this.subs.forEach(s => s.unsubscribe());
+    this.socketService.disconnect();
   }
 }

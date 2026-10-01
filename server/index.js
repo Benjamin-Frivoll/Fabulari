@@ -3,7 +3,7 @@ const http = require('http');
 const cors = require('cors');
 const { Server } = require('socket.io');
 const { connectDB, getDb } = require('./data/db');
-const { toObjectId, toClient } = require('./utils/dbHelpers')
+const { toObjectId, toClient } = require('./utils/dbHelpers');
 const authRoutes = require('./routes/auth');
 const groupRoutes = require('./routes/groups');
 const channelRoutes = require('./routes/channels');
@@ -32,45 +32,55 @@ app.use('/api', groupDeletionRequestRoutes);
 app.use('/api', auditLogRoutes);
 app.use('/api', messageRoutes);
 
-io.on('connection', (socket) => {
-    console.log('Socket connected: ', socket.id);
+// Access rule shared by join-channel and send-message:
+// a channel member, OR an admin of the channel's parent group.
+async function userCanAccessChannel(channel, userId) {
+    const isMember = channel.members.some(m => m.toString() === userId);
 
-    socket.data.userId = null;
-    socket.data.email = null;
-    socket.data.username = null;
-    socket.data.currentChannel = null;
+    if(isMember) {
+        return true;
+    }
 
-    // client emits this after connecting
-    socket.on('identify', async (userId) => {
-        try {
-            const oid = toObjectId(userId);
+    const group = await getDb().collection('groups').findOne({ _id: channel.groupId });
 
-            if(!oid) {
-                return socket.emit('error-message', 'Invalid user id');
-            }
+    return !!(group && group.admins.some(a => a.toString() === userId));
+}
 
-            const user = await getDb().collection('users').findOne({ _id: oid });
+// Socket auth middleware: runs once per connection, before any event handler,
+// resolving identity from the handshake so there's no 'identify' race.
+io.use(async (socket, next) => {
+    try {
+        const userId = socket.handshake.auth?.userId;
+        const oid = toObjectId(userId);
 
-            if(!user) {
-                return socket.emit('error-message', 'User not found');
-            }
-
-            socket.data.userId = user._id.toString();
-            socket.data.email = user.email;
-            socket.data.username = user.username || '';
-        } catch(err) {
-            console.error('identify error: ', err);
-            socket.emit('error-message', 'Server error during identify')
+        if(!oid) {
+            return next(new Error('Invalid user id'));
         }
-    });
 
-    // join a channels room 
+        const user = await getDb().collection('users').findOne({ _id: oid });
+
+        if(!user) {
+            return next(new Error('User not found'));
+        }
+
+        socket.data.userId = user._id.toString();
+        socket.data.email = user.email;
+        socket.data.username = user.username || '';
+        socket.data.currentChannel = null;
+
+        next();
+    } catch(err) {
+        console.error('Socket auth error: ', err);
+        next(new Error('Server error during authentication'));
+    }
+});
+
+io.on('connection', (socket) => {
+    console.log('Socket connected: ', socket.id, 'as', socket.data.email);
+
+    // join a channel's room
     socket.on('join-channel', async (channelId) => {
         try {
-            if(!socket.data.userId) {
-                return socket.emit('error-message', 'You must identify before joining a channel');
-            }
-
             const cid = toObjectId(channelId);
 
             if(!cid) {
@@ -83,12 +93,11 @@ io.on('connection', (socket) => {
                 return socket.emit('error-message', 'Channel not found');
             }
 
-            // check if user is a member of THIS channel
-            if(!channel.members.some(m => m.toString() === socket.data.userId)) {
+            if(!(await userCanAccessChannel(channel, socket.data.userId))) {
                 return socket.emit('error-message', 'You are not a member of this channel');
             }
 
-            // if switching channels, leave previous and announce
+            // if switching channels, leave the previous one and announce it
             if(socket.data.currentChannel && socket.data.currentChannel !== channelId) {
                 socket.leave(socket.data.currentChannel);
                 socket.to(socket.data.currentChannel).emit('presence', {
@@ -101,7 +110,6 @@ io.on('connection', (socket) => {
             socket.join(channelId);
             socket.data.currentChannel = channelId;
 
-            // announce to everybody in the room
             socket.to(channelId).emit('presence', {
                 type: 'join',
                 email: socket.data.email,
@@ -113,13 +121,9 @@ io.on('connection', (socket) => {
         }
     });
 
-    // send a message to the channel
+    // send a message to a channel
     socket.on('send-message', async ({ channelId, content }) => {
         try {
-            if(!socket.data.userId) {
-                return socket.emit('error-message', 'You must identify before sending messages');
-            }
-
             const cid = toObjectId(channelId);
 
             if(!cid) {
@@ -136,8 +140,7 @@ io.on('connection', (socket) => {
                 return socket.emit('error-message', 'Channel not found');
             }
 
-            //must be a channel member to post
-            if(!channel.members.some(m => m.toString() === socket.data.userId)) {
+            if(!(await userCanAccessChannel(channel, socket.data.userId))) {
                 return socket.emit('error-message', 'You are not a member of this channel');
             }
 
@@ -146,22 +149,26 @@ io.on('connection', (socket) => {
                 author: toObjectId(socket.data.userId),
                 content: content.trim(),
                 createdAt: new Date(),
-                updatedAt: new Date() 
+                updatedAt: new Date()
             };
 
             const result = await getDb().collection('messages').insertOne(message);
             message._id = result.insertedId;
 
-            // bould same shape as GET api/messages for convenience to client
-            const payload = toClient(message);
-            payload.author = {
-                _id: socket.data.userId,
-                id: socket.data.userId,
-                email: socket.data.email,
-                username: socket.data.username
+            const payload = {
+                id: message._id.toString(),
+                _id: message._id.toString(),
+                channelId: cid.toString(),
+                content: message.content,
+                createdAt: message.createdAt.toISOString(),
+                author: {
+                    id: socket.data.userId,
+                    _id: socket.data.userId,
+                    email: socket.data.email,
+                    username: socket.data.username
+                }
             };
 
-            // broadcast to everybody in the chatroom including the sender
             io.to(channelId).emit('new-message', payload);
         } catch(err) {
             console.error('send-message error: ', err);
@@ -188,7 +195,6 @@ io.on('connection', (socket) => {
     socket.on('disconnect', () => {
         console.log('Socket disconnected: ', socket.id);
 
-        // announce the leave to whatever channel they were still in
         if(socket.data.currentChannel && socket.data.email) {
             socket.to(socket.data.currentChannel).emit('presence', {
                 type: 'leave',
@@ -202,5 +208,5 @@ io.on('connection', (socket) => {
 const PORT = 3000;
 
 connectDB().then(() => {
-    app.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
+    server.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
 });

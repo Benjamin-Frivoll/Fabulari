@@ -1,11 +1,11 @@
-import { Service } from "@angular/core";
-import { io, Socket } from "socket.io-client";
-import { Subject, Observable } from "rxjs";
+import { Service } from '@angular/core';
+import { io, Socket } from 'socket.io-client';
+import { Subject, Observable } from 'rxjs';
 
 export interface ChatMessage {
     id: string;
     channelId: string;
-    author: { id: string; email: string; username: string; };
+    author: { id: string; email: string; username: string };
     content: string;
     createdAt: string;
 }
@@ -19,31 +19,27 @@ export interface Presence {
 @Service()
 export class SocketService {
     private socket: Socket | null = null;
-    private serverUrl = 'http://127.0.0.1:3000';     // sockets connect to root
+    private serverUrl = 'http://127.0.0.1:3000';
 
-    // Subjects: connect each server event once, then let components subscribe.
-    // This prevents duplicate socket listeners when multiple components subscribe. 
     private newMessage$ = new Subject<ChatMessage>();
     private presence$ = new Subject<Presence>();
     private error$ = new Subject<string>();
 
-    // open connection and identify who we are (once)
     connect(userId: string): void {
         if(this.socket) {
-            return;             // already connected
+            return;
         }
 
-        this.socket = io(this.serverUrl);
+        // identity goes in the handshake, so the server knows who we are BEFORE
+        // any event is processed - no 'identify' race
+        this.socket = io(this.serverUrl, { auth: { userId } });
 
-        this.socket.on('connect', () => {
-            // identify as soon as pipe is open
-            this.socket?.emit('identify', userId);
-        });
-
-        // wire server events into our subjects, once
         this.socket.on('new-message', (msg: ChatMessage) => this.newMessage$.next(msg));
         this.socket.on('presence', (p: Presence) => this.presence$.next(p));
         this.socket.on('error-message', (m: string) => this.error$.next(m));
+
+        // connection-level failure (e.g. the auth middleware rejected us)
+        this.socket.on('connect_error', (err) => this.error$.next(err.message));
     }
 
     joinChannel(channelId: string): void {

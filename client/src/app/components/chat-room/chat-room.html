@@ -31,15 +31,15 @@
         <h2>{{ channel.name }}</h2>
 
         <div class="messages">
-          @for (notif of notifications; track notif.text) {
+          @for (notif of notifications; track $index) {
             <div class="notification">{{ notif.text }}</div>
           }
 
-          @for (msg of messages; track msg.text) {
+          @for (msg of messages; track msg.id) {
             <div class="message">
-              <span class="role-tag">{{ msg.isAdmin ? 'ADMIN' : 'USER' }}</span>
-              <strong>{{ msg.sender }}</strong>
-              <p>{{ msg.text }}</p>
+              <span class="role-tag">{{ isAdminAuthor(msg) ? 'ADMIN' : 'USER' }}</span>
+              <strong>{{ msg.author.email }}</strong>
+              <p>{{ msg.content }}</p>
             </div>
           }
         </div>

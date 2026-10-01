@@ -32,9 +32,12 @@ router.get('/messages', async (req, res) => {
             return res.status(404).json({ error: 'Parent group not found' });
         }
 
-        // caller must be a member of the parent group
-        if(!group.members.some(m => m.toString() === actorId.toString())) {
-            return res.status(403).json({ error: 'Only group members can view this channel' });
+        // same rule as the socket: channel member OR admin of the parent group
+        const isMember = channel.members.some(m => m.toString() === actorId.toString());
+        const isAdmin = group.admins.some(a => a.toString() === actorId.toString());
+
+        if(!isMember && !isAdmin) {
+            return res.status(403).json({ error: 'You do not have access to this channel' });
         }
 
         const parsedLimit = Math.min(parseInt(limit, 10) || 100, 500);
@@ -43,7 +46,6 @@ router.get('/messages', async (req, res) => {
 
         await attachRef(getDb(), found, 'author', 'users', { email: 1, username: 1 });
 
-        // return in oldest-first order
         res.json(toClientList(found.reverse()));
     } catch(err) {
         console.error('Get messages error: ', err);
