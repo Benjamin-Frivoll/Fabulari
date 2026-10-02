@@ -1,38 +1,9 @@
 const express = require('express');
 const { getDb } = require('../data/db');
 const { toObjectId, toClient, toClientList, attachRef } = require('../utils/dbHelpers');
+const { requireGroupAdmin } = require('../utils/permissions');
 
 const router = express.Router();
-
-// check if actor is an admin of the given group
-async function requireGroupAdmin(actorId, groupId, res) {
-    if(!actorId) {
-        res.status(400).json({ error: 'Actor id required' });
-        return null;
-    }
-
-    const actorOid = toObjectId(actorId);
-    const gid = toObjectId(groupId);   // works whether groupId is a string or already an ObjectId
-
-    if(!actorOid || !gid) {
-        res.status(400).json({ error: 'Invalid actor or group id' });
-        return null;
-    }
-
-    const group = await getDb().collection('groups').findOne({ _id: gid });
-
-    if(!group) {
-        res.status(404).json({ error: 'Group not found' });
-        return null;
-    }
-
-    if(!group.admins.some(a => a.toString() === actorOid.toString())) {
-        res.status(403).json({ error: 'Only group admins can perform this action' });
-        return null;
-    }
-
-    return group;
-}
 
 // POST /api/channel-requests
 router.post('/channel-requests', async (req, res) => {
