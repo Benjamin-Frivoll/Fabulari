@@ -195,3 +195,54 @@ router.patch('/group-join-requests/:id/approve', async (req, res) => {
         res.status(500).json({ error: 'Server error approving group join request'});
     }
 });
+
+// PATCH /api/group-join-requests/:id/reject
+router.patch('/group-join-requests/:id/reject', async (req, res) => {
+    const actor = req.body;
+
+    try {
+        const requestId = toObjectId(req.params.id);
+
+        if(!requestId) {
+            return res.status(400).json({ error: 'Invalid request id' });
+        }
+
+        const joinRequest = getDb().collection('groupjoinrequests');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const request = await joinRequest.findOne({ _id: requestId });
+
+        if(!request) {
+            return res.status(404).json({ error: 'Group join request not found' });
+        }
+
+        if(request.status !== 'pending') {
+            return res.status(409).json({ error: 'Request is not pending' });
+        }
+
+        const group = await requireGroupAdmin(actor, request.groupId, res);
+
+        if(!group) {
+            return;
+        }
+
+        await joinRequest.updateOne({ _id: requestId }, { $set: { status: 'rejected', updatedAt: new Date() } });
+
+        await auditLog.insertOne({
+            type: 'group_join_rejected',
+            actor: toObjectId(actor),
+            target: request._id.toString(),
+            details: `Rejected join request for group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        request.status = 'rejected';
+
+        res.json(toClient(request))
+    } catch(err) {
+        console.error('Reject group join request error: ', err);
+        res.status(500).json({ error: 'Server error rejecting group join request' });
+    }
+});
+
+module.exports = router;
