@@ -12,6 +12,8 @@ const channelRequestRoutes = require('./routes/channelRequests');
 const groupDeletionRequestRoutes = require('./routes/groupDeletionRequest');
 const auditLogRoutes = require('./routes/auditLog');
 const messageRoutes = require('./routes/messages');
+const groupJoinRequestRoutes = require('./routes/groupJoinRequests');
+const channelJoinRequestRoutes = require('./routes/channelJoinRequests');
 
 const app = express();
 const server = http.createServer(app);
@@ -31,6 +33,8 @@ app.use('/api', channelRequestRoutes);
 app.use('/api', groupDeletionRequestRoutes);
 app.use('/api', auditLogRoutes);
 app.use('/api', messageRoutes);
+app.use('/api', groupJoinRequestRoutes);
+app.use('/api', channelJoinRequestRoutes);
 
 // Access rule shared by join-channel and send-message:
 // a channel member, OR an admin of the channel's parent group.

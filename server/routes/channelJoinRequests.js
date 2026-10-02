@@ -131,3 +131,106 @@ router.get('/channel-join-requests', async (req, res) => {
         res.status(500).json({ error: 'Server error fetching channel join requests' });
     }
 });
+
+// PATCH /api/channel-join-requests/:id/approve
+router.patch('/channel-join-requests/:id/approve', async (req, res) => {
+    const { actor } = req.body;
+
+    try {
+        const requestId = toObjectId(req.params.id);
+
+        if(!requestId) {
+            return res.status(400).json({ error: 'Invalid request id' });
+        }
+
+        const joinRequests = getDb().collection('channeljoinrequest');
+        const channels = getDb().collection('channels');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const request = await joinRequests.findOne({ _id: requestId });
+
+        if(!request) {
+            return res.status(404).json({ error: 'Channel join request not found' });
+        }
+
+        if(request.status !== 'pending') {
+            return res.status(409).json({error: 'Request is not pending' });
+        }
+
+        const group = await requireGroupAdmin(actor, request.groupId, res);
+
+        if(!group) {
+            return;
+        }
+
+        await channels.updateOne({ _id: request.channelId }, { $addToSet: { members: request.requestedBy } });
+
+        await joinRequests.updateOne({ _id: requestId }, { $set: { status: 'approved', updatedAt: new Date() } });
+
+        await auditLog.insertOne({
+            type: 'channel_join_approved',
+            actor: toObjectId(actor),
+            target: request.channelId.toString(),
+            details: `Approved channel join request in group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        request.status = 'approved';
+
+        res.json(toClient(request));
+    } catch(err) {
+        console.error('Approve channel join request error: ', err);
+        res.status(500).json({ error: 'Server error approving channel join request' });
+    }
+});
+
+// PATCH /api/channel-join-requests/:id/reject
+router.patch('/channel-join-requests/:id/reject', async (req, res) => {
+    const { actor } = req.body;
+
+    try {
+        const requestId = toObjectId(req.params.id);
+
+        if(!requestId) {
+            return res.status(400).json({ error: 'Invalid request id' });
+        }
+
+        const joinRequests = getDb().collection('channeljoinrequests');
+        const auditLog = getDb().collection('auditlogentries');
+
+        const request = await joinRequests.findOne({ _id: requestId });
+
+        if(!request) {
+            return res.status(404).json({ error: 'Channel join request not found' });
+        }
+
+        if(request.status !== 'pending') {
+            return res.status(409).json({ error: 'Request is not found' });
+        }
+
+        const group = await requireGroupAdmin(actor, request.groupId, res);
+
+        if(!group) {
+            return;
+        }
+
+        await joinRequests.updateOne({ _id: requestId }, { $set: { status: 'rejected', updatedAt: new Date() } });
+
+        await auditLog.inserOne({
+            type: 'channel_join_rejected',
+            actor: toObjectId(actor),
+            target: request._id.toString(),
+            details: `Rejected channel join request in group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        request.status = 'rejected';
+        
+        res.json(toClient(request));
+    } catch(err) {
+        console.error('Reject channel join request error: ', err);
+        res.status(500).json({ error: 'Server error rejecting channel join request' });
+    }
+});
+
+module.exports = router;
