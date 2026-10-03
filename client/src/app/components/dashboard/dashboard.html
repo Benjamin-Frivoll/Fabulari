@@ -19,27 +19,49 @@
           >
             {{ group.name }}
           </li>
+        } @empty {
+          <li class="empty">No groups yet</li>
         }
       </ul>
 
       <h3>My Group Requests</h3>
       <ul class="request-list">
-        @for (req of mockGroupRequests; track req.name) {
+        @for (req of myGroupJoinRequests; track req.id) {
           <li>
-            {{ req.name }}
-            <span class="status {{ req.status.toLowerCase() }}">{{ req.status }}</span>
+            {{ req.groupId?.name || 'Group' }}
+            <span class="status {{ req.status }}">{{ req.status }}</span>
           </li>
+        } @empty {
+          <li class="empty">No group requests</li>
         }
       </ul>
 
-      <a routerLink="/group-create" class="browse-btn">Browse and Request Groups</a>
+      <h3>Groups You Can Join</h3>
+      <ul class="joinable-list">
+        @for (group of joinableGroups; track group.id) {
+          <li>
+            {{ group.name }}
+            @if (hasPendingGroupRequest(group.id)) {
+              <span class="status pending">requested</span>
+            } @else {
+              <button (click)="requestJoinGroup(group)">Request to Join</button>
+            }
+          </li>
+        } @empty {
+          <li class="empty">No other groups available</li>
+        }
+      </ul>
+
+      <a routerLink="/group-create" class="browse-btn">Create a New Group</a>
     </aside>
 
     <main class="main-content">
       @if (selectedGroup) {
         <h2>
           {{ selectedGroup.name }}
-          <a [routerLink]="['/dashboard/group', selectedGroup.id, 'admin']">Admin Panel</a>
+          @if (isGroupAdmin(selectedGroup)) {
+            <a [routerLink]="['/dashboard/group', selectedGroup.id, 'admin']">Admin Panel</a>
+          }
         </h2>
 
         <h3>Channels</h3>
@@ -47,7 +69,13 @@
           @for (channel of channels; track channel.id) {
             <li>
               {{ channel.name }}
-              <a [routerLink]="['/dashboard/group', selectedGroup!.id, 'channel', channel.id]">Enter Chat</a>
+              @if (isChannelMember(channel) || isGroupAdmin(selectedGroup)) {
+                <a [routerLink]="['/dashboard/group', selectedGroup!.id, 'channel', channel.id]">Enter Chat</a>
+              } @else if (hasPendingChannelRequest(channel.id)) {
+                <span class="status pending">requested</span>
+              } @else {
+                <button (click)="requestJoinChannel(channel)">Request to Join</button>
+              }
             </li>
           }
         </ul>
@@ -57,25 +85,26 @@
           <button (click)="proposeChannel()">Propose a New Channel</button>
         </div>
 
-          @if (errorMessage) {
-            <p class="error">{{ errorMessage }}</p>
-          }
-
-          @if (successMessage) {
-            <p class="success">{{ successMessage }}</p>
-          }
+        @if (errorMessage) {
+          <p class="error">{{ errorMessage }}</p>
+        }
+        @if (successMessage) {
+          <p class="success">{{ successMessage }}</p>
+        }
 
         <h3 class="channel-requests-title">My Channel Requests</h3>
         <ul class="channel-request-list">
-          @for (req of mockChannelRequests; track req.name) {
+          @for (req of myChannelJoinRequests; track req.id) {
             <li>
-              {{ req.name }}
-              <span class="status {{ req.status.toLowerCase() }}">{{ req.status }}</span>
+              {{ req.channelId?.name || 'Channel' }}
+              <span class="status {{ req.status }}">{{ req.status }}</span>
             </li>
+          } @empty {
+            <li class="empty">No channel requests</li>
           }
         </ul>
       } @else {
-        <p>You are not a member of any groups yet.</p>
+        <p>You are not a member of any groups yet. Request to join one from the sidebar.</p>
       }
     </main>
   </div>

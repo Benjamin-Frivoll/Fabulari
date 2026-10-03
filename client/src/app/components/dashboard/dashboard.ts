@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Auth, User } from '../../services/auth';
 import { Group, GroupData } from '../../services/group';
 import { Channel, ChannelData } from '../../services/channel';
+import { GroupJoinRequest, GroupJoinRequestData } from '../../services/group-join-request';
+import { ChannelJoinRequest, ChannelJoinRequestData } from '../../services/channel-join-request';
 
 @Component({
   selector: 'app-dashboard',
@@ -13,32 +15,28 @@ import { Channel, ChannelData } from '../../services/channel';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 
-export class Dashboard {
+export class Dashboard implements OnInit {
   private authService = inject(Auth);
   private groupService = inject(Group);
   private channelService = inject(Channel);
+  private groupJoinService = inject(GroupJoinRequest);
+  private channelJoinService = inject(ChannelJoinRequest);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   currentUser: User | null = null;
   myGroups: GroupData[] = [];
+  joinableGroups: GroupData[] = [];
   selectedGroup: GroupData | null = null;
   channels: ChannelData[] = [];
   newChannelName = '';
   successMessage = '';
   errorMessage = '';
 
-  //mock data
-  mockGroupRequests = [
-    { name: 'Group 6', status: 'Pending' },
-  ];
+  myGroupJoinRequests: GroupJoinRequestData[] = [];
+  myChannelJoinRequests: ChannelJoinRequestData[] = [];
 
-  mockChannelRequests = [
-    { name: 'channel7', status: 'Rejected' },
-    { name: 'channel27', status: 'Pending' },
-  ];
-
-  ngOnInit() {        //lifecycle hook, runs once when component loads
+  ngOnInit() {
     this.currentUser = this.authService.getCurrentUser();
 
     if(!this.currentUser) {
@@ -47,11 +45,15 @@ export class Dashboard {
     }
 
     this.loadGroups();
+    this.loadMyGroupJoinRequests();
   }
 
   loadGroups() {
     this.groupService.getGroups().subscribe(allGroups => {
-      this.myGroups = allGroups.filter(g => g.members.includes(this.currentUser!.id));  //! tells javascript there 100% chance is not null here
+      const uid = this.currentUser!.id;
+
+      this.myGroups = allGroups.filter(g => g.members.includes(uid));
+      this.joinableGroups = allGroups.filter(g => !g.members.includes(uid) && !g.bannedMembers.includes(uid));
       this.cdr.markForCheck();
 
       if(this.myGroups.length > 0) {
@@ -60,11 +62,55 @@ export class Dashboard {
     });
   }
 
+  loadMyGroupJoinRequests() {
+    this.groupJoinService.list(this.currentUser!.id).subscribe(requests => {
+      // the endpoint returns an admin's group requests too, so keep only our own
+      this.myGroupJoinRequests = requests.filter(r => (r.requestedBy?.id || r.requestedBy) === this.currentUser!.id);
+      this.cdr.markForCheck();
+    });
+  }
+
   selectGroup(group: GroupData) {
     this.selectedGroup = group;
+
     this.channelService.getChannels(group.id).subscribe(channels => {
       this.channels = channels;
       this.cdr.markForCheck();
+    });
+
+    this.loadMyChannelJoinRequests(group.id);
+  }
+
+  loadMyChannelJoinRequests(groupId: string) {
+    this.channelJoinService.list(this.currentUser!.id, groupId).subscribe(requests => {
+      this.myChannelJoinRequests = requests.filter(r => (r.requestedBy?.id || r.requestedBy) === this.currentUser!.id);
+      this.cdr.markForCheck();
+    });
+  }
+
+  requestJoinGroup(group: GroupData) {
+    this.groupJoinService.create(group.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.successMessage = `Requested to join "${group.name}", waiting for admin approval`;
+        this.loadMyGroupJoinRequests();
+        this.cdr.markForCheck();
+        setTimeout(() => { this.successMessage = ''; this.cdr.markForCheck(); }, 2500);
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  requestJoinChannel(channel: ChannelData) {
+    this.channelJoinService.create(channel.id, this.currentUser!.id).subscribe({
+      next: () => {
+        this.successMessage = `Requested to join "${channel.name}", waiting for admin approval`;
+        if(this.selectedGroup) {
+          this.loadMyChannelJoinRequests(this.selectedGroup.id);
+        }
+        this.cdr.markForCheck();
+        setTimeout(() => { this.successMessage = ''; this.cdr.markForCheck(); }, 2500);
+      },
+      error: (err) => this.showError(err)
     });
   }
 
@@ -77,21 +123,40 @@ export class Dashboard {
       next: () => {
         this.successMessage = 'Channel request submitted, waiting for admin approval';
         this.cdr.markForCheck();
-
         setTimeout(() => {
           this.successMessage = '';
           this.newChannelName = '';
+          this.cdr.markForCheck();
         }, 2000);
       },
-      error: (err) => {
-        this.errorMessage = err.error?.error || 'Failed to submit channel request';
-        this.cdr.markForCheck();
-      }
+      error: (err) => this.showError(err)
     });
+  }
+
+  isChannelMember(channel: ChannelData): boolean {
+    return channel.members.includes(this.currentUser!.id);
+  }
+
+  isGroupAdmin(group: GroupData | null): boolean {
+    return !!group && group.admins.includes(this.currentUser!.id);
+  }
+
+  hasPendingGroupRequest(groupId: string): boolean {
+    return this.myGroupJoinRequests.some(r => (r.groupId?.id || r.groupId) === groupId && r.status === 'pending');
+  }
+
+  hasPendingChannelRequest(channelId: string): boolean {
+    return this.myChannelJoinRequests.some(r => (r.channelId?.id || r.channelId) === channelId && r.status === 'pending');
   }
 
   logout() {
     this.authService.logout();
     this.router.navigate(['/login']);
+  }
+
+  private showError(err: any) {
+    this.errorMessage = err.error?.error || 'Something went wrong';
+    this.cdr.markForCheck();
+    setTimeout(() => { this.errorMessage = ''; this.cdr.markForCheck(); }, 3000);
   }
 }
