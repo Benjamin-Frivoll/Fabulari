@@ -23,7 +23,7 @@ router.post('/channel-join-requests', async (req, res) => {
     try {
         const channels = getDb().collection('channels');
         const groups = getDb().collection('groups');
-        const joinRequest = getDb().cellection('channeljoinrequests');
+        const joinRequests = getDb().collection('channeljoinrequests');
 
         const channel = await channels.findOne({ _id: cid });
 
@@ -46,7 +46,7 @@ router.post('/channel-join-requests', async (req, res) => {
             return res.status(409).json({ error: 'You are already a memeber of this channel' });
         }
 
-        const existing = await joinRequest.findOne({ channelId: cid, requestedBy: requesterId, status: 'pending' });
+        const existing = await joinRequests.findOne({ channelId: cid, requestedBy: requesterId, status: 'pending' });
 
         if(existing) {
             return res.status(409).json({ error: 'You already have a pending request to join this channel' });
@@ -85,7 +85,7 @@ router.get('/channel-join-requests', async (req, res) => {
     try {
         const users = getDb().collection('users');
         const groups = getDb().collection('groups');
-        const joinRequest = getDb().collection('channeljoinrequests');
+        const joinRequests = getDb().collection('channeljoinrequests');
 
         const actorUser = await users.findOne({ _id: actorId });
 
@@ -143,7 +143,7 @@ router.patch('/channel-join-requests/:id/approve', async (req, res) => {
             return res.status(400).json({ error: 'Invalid request id' });
         }
 
-        const joinRequests = getDb().collection('channeljoinrequest');
+        const joinRequests = getDb().collection('channeljoinrequests');
         const channels = getDb().collection('channels');
         const auditLog = getDb().collection('auditlogentries');
 

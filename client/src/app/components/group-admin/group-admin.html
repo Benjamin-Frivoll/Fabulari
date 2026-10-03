@@ -3,6 +3,10 @@
     <a routerLink="/dashboard">Back to Dashboard</a>
   </header>
 
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
   <div class="admin-body">
     <section class="members-panel">
       <h3>{{ group?.name }} - Members</h3>
@@ -26,6 +30,38 @@
     </section>
 
     <section class="requests-panel">
+      <h3>Group Join Requests</h3>
+      <ul>
+        @for (request of groupJoinRequests; track request.id) {
+          <li>
+            <strong>{{ request.requestedBy?.email || 'Unknown user' }}</strong>
+            @if (request.reason) {
+              <p class="request-reason">{{ request.reason }}</p>
+            }
+            <button class="approve" (click)="approveGroupJoin(request)">Approve</button>
+            <button class="reject" (click)="rejectGroupJoin(request)">Reject</button>
+          </li>
+        } @empty {
+          <li class="empty">No pending group join requests</li>
+        }
+      </ul>
+
+      <h3>Channel Join Requests</h3>
+      <ul>
+        @for (request of channelJoinRequests; track request.id) {
+          <li>
+            <strong>{{ request.requestedBy?.email || 'Unknown user' }}</strong> &rarr; {{ request.channelId?.name || 'channel' }}
+            @if (request.reason) {
+              <p class="request-reason">{{ request.reason }}</p>
+            }
+            <button class="approve" (click)="approveChannelJoin(request)">Approve</button>
+            <button class="reject" (click)="rejectChannelJoin(request)">Reject</button>
+          </li>
+        } @empty {
+          <li class="empty">No pending channel join requests</li>
+        }
+      </ul>
+
       <h3>Channel Requests</h3>
       <ul>
         @for (request of channelRequests; track request.id) {
@@ -37,6 +73,8 @@
             <button class="approve" (click)="approveChannel(request)">Approve</button>
             <button class="reject" (click)="rejectChannel(request)">Reject</button>
           </li>
+        } @empty {
+          <li class="empty">No pending channel requests</li>
         }
       </ul>
 

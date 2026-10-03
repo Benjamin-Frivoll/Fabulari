@@ -75,7 +75,7 @@ router.get('/group-join-requests', async (req, res) => {
 
     try {
         const users = getDb().collection('users');
-        const groups = getDb().collection('grooups');
+        const groups = getDb().collection('groups');
         const joinRequests = getDb().collection('groupjoinrequests');
 
         const actorUser = await users.findOne({ _id: actorId });
@@ -114,7 +114,7 @@ router.get('/group-join-requests', async (req, res) => {
 
 // PATCH /api/group-join-requests/:id/approve
 router.patch('/group-join-requests/:id/approve', async (req, res) => {
-    const actor = req.body;
+    const { actor } = req.body;
 
     try {
         const requestId = toObjectId(req.params.id);
@@ -169,7 +169,7 @@ router.patch('/group-join-requests/:id/approve', async (req, res) => {
 
 // PATCH /api/group-join-requests/:id/reject
 router.patch('/group-join-requests/:id/reject', async (req, res) => {
-    const actor = req.body;
+    const { actor } = req.body;
 
     try {
         const requestId = toObjectId(req.params.id);
