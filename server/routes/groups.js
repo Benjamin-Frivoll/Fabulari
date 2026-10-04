@@ -1,6 +1,7 @@
 const express = require('express');
 const { getDb } = require('../data/db');
 const { toObjectId, toClient, toClientList } = require('../utils/dbHelpers');
+const { requireGroupAdmin } = require('../utils/permissions');
 
 const router = express.Router();
 
@@ -94,6 +95,280 @@ router.post('/groups', async (req, res) => {
     } catch(err) {
         console.error('Create group error: ', err);
         res.status(500).json({ error: 'Server error creating group' });
+    }
+});
+
+// GET /api/groups/:id/members?actor=<adminId>
+router.get('/groups/:id/members', async (req, res) => {
+    const { actor } = req.query;
+
+    try{
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const users = getDb().collection('users');
+        const adminIds = group.admins.map(a => a.toString());
+
+        const memberDocs = await users.find({ _id: { $in: group.members } }, { projection: { email: 1, username: 1 } }).toArray();
+        const bannedDocs = await users.find({ _id: { $in: group.bannedMembers } }, { projection: { email: 1, username: 1 } }).toArray();
+
+        const members = memberDocs.map(u => ({
+            id: u._id.toString(),
+            email: u.email,
+            username: u.username
+        }));
+
+        const banned = bannedDocs.map(u => ({
+            id: u._id.toString(),
+            email: u.email,
+            username: u.username
+        }));
+
+        res.json({ members, banned });
+    } catch(err) {
+        console.error('Get group members error: ', err);
+        res.status(500).json({ error: 'Server error fetching group memebers' });
+    }
+});
+
+// PATCH /api/groups/:id (updated settings)
+router.patch('/groups/:id', async (req, res) => {
+    const { actor, name, description, ageLimit, colourTheme } = req.body;
+
+    try {
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const update = { updatedAt: new Date() };
+
+        if(name !== undefined) {
+            update.name = name;
+        }
+
+        if(description !== undefined) {
+            update.description = description;
+        }
+
+        if(ageLimit !== undefined) {
+            update.ageLimit = ageLimit;
+        }
+
+        if(colourTheme !== undefined) {
+            update.colourTheme = colourTheme;
+        }
+
+        await getDb().collection('groups').updateOne({ _id: group._id }, { $set: update });
+
+        res.json(toClient({ ...group, ...update }));
+    } catch(err) {
+        console.error('Update group error: ', err);
+        res.json(500).json({ error: 'Server error updating group' });
+    }
+}); 
+
+// POST /api/groups/:id/promote 
+router.post('/groups/:id/promote', async (req, res) => {
+    const { actor, userId } = req.body;
+
+    try {
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const targetId = toObjectId(userId);
+
+        if(!targetId) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
+        if(!group.members.some(m => m.toString() === userId)) {
+            return res.status(400).json({ error: 'User is not a member of this group' });
+        }
+
+        await getDb().collection('groups').updateOne({ _id: group._id }, { $addToSet: { admins: targetId } });
+
+        await getDb().collection('auditlogentries').insertOne({
+            type: 'member_promoted',
+            actor: toObjectId(actor),
+            target: userId,
+            details: `Promoted a member to to admin in group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        res.json({ ok: true });
+    } catch(err) {
+        console.error('Promote member error: ', err);
+        res.status(500).json({ error: 'Server error promoting member' });
+    }
+});
+
+// POST /api/groups/:id/demote  
+router.post('/groups/:id/demote', async (req, res) => {
+    const { actor, userId } = req.body;
+
+    try {
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const targetId = toObjectId(userId);
+
+        if(!targetId) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
+        //cannot be demoted if user is last admin in group
+        if(group.admins.length <= 1 && group.admins.some(a => a.toString() === userId)) {
+            return res.status(400).json({ error: 'Cannot demote the last admin of the group' });
+        }
+
+        await getDb().collection('groups').updateOne({ _id: group._id }, {$pull: { admins: targetId } });
+
+        await getDb().collection('auditlogentries').insertOne({
+            type: 'member_demoted',
+            actor: toObjectId(actor),
+            target: userId,
+            details: `Demoted an admin to member in group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        res.json({ ok: true });
+    } catch(err) {
+        console.error('Demote member error: ', err);
+        res.json(500).json({ error: 'Server error demoting member' });
+    }
+});
+
+// POST /api/groups/:id/kick    
+router.post('/groups/:id/kick', async (req, res) => {
+    const { actor, userId } = req.body;
+
+    try {
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const targetId = toObjectId(userId);
+
+        if(!targetId) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
+        if(group.admins.length <= 1 && group.admins.some(a => a.toString() === userId)) {
+            return res.status(400).json({ error: 'Cannot remove the last admin of the group' });
+        }
+
+        const groups = getDb().collection('groups');
+        const channels = getDb().collection('channels');
+        const users = getDb().collection('users');
+
+        //remove from admin, group and channel arrays
+        await groups.updateOne({ _id: group._id }, { $pull: { members: targetId, admins: targetId } });
+        await channels.updateMany({ groupId: group._id }, { $pull: { members: targetId } });
+        await users.updateOne({ _id: targetId }, { $pull: { groups: group._id } });
+
+        await getDb().collection('auditlogentries').insertOne({
+            type: 'member_kicked',
+            actor: toObjectId(actor),
+            target: userId,
+            details: `Kicked a member from group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        res.json({ ok: true });
+    } catch(err) {
+        console.error('Kick member error: ', err);
+        res.status(500).json({ error: 'Server error kicking member' });
+    }
+});
+
+// POST /api/groups/:id/ban     
+router.post('groups/:id/ban', async (req, res) => {
+    const { actor, userId } = req.body;
+
+    try {
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const targetId = toObjectId(userId);
+
+        if(!targetId) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
+        if(group.admins.length <= 1 && group.admins.some(a => a.toString() === userId)) {
+            return res.status(400).json({ error: 'Cannot ban the last admin of the group' });
+        }
+
+        const groups = getDb().collection('groups');
+        const channels = getDb().collection('channels');
+        const users = getDb().collection('users');
+
+        await groups.updateOne({ _id: group._id }, { $pull: { members: targetId, admins: targetId }, $addToSet: { bannedMembers: targetId } });
+        await channels.updateMany({ groupId: group._id }, { $pull: { members: targetId } });
+        await users.updateOne({ _id: targetId }, { $pull: { groups: group._id } });
+
+        await getDb().collection('auditlogentries').insertOne({
+            type: 'member_banned',
+            actor: toObjectId(actor),
+            target: userId,
+            details: `Banned a member from group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        res.json({ ok: true });
+    } catch(err) {
+        console.error('Ban member error: ', err);
+        res.status(500).json({ error: 'Server error banning member' });
+    }
+});
+
+// POST /api/groups/:id/unban   
+router.post('/groups/:id/unban', async (req, res) => {
+    const { actor, userId } = req.body;
+
+    try {
+        const group = await requireGroupAdmin(actor, req.params.id, res);
+
+        if(!group) {
+            return;
+        }
+
+        const targetId = toObjectId(userId);
+
+        if(!targetId) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
+        await getDb().collection('groups').updateOne({ _id: group._id }, { $pull: { bannedMembers: targetId } });
+
+        await getDb().collection('auditlogentries').insertOne({
+            type: 'member_unbanned',
+            actor: toObjectId(actor),
+            target: userId,
+            details: `Unbanned a user from group "${group.name}"`,
+            timestamp: new Date()
+        });
+
+        res.json({ ok: true });
+    } catch(err) {
+        console.error('Unban member error: ', err);
+        res.status(500).json({ error: 'Server error unbanning member' });
     }
 });
 
