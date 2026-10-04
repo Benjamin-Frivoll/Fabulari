@@ -118,7 +118,8 @@ router.get('/groups/:id/members', async (req, res) => {
         const members = memberDocs.map(u => ({
             id: u._id.toString(),
             email: u.email,
-            username: u.username
+            username: u.username,
+            isAdmin: adminIds.includes(u._id.toString())
         }));
 
         const banned = bannedDocs.map(u => ({
@@ -295,7 +296,7 @@ router.post('/groups/:id/kick', async (req, res) => {
 });
 
 // POST /api/groups/:id/ban     
-router.post('groups/:id/ban', async (req, res) => {
+router.post('/groups/:id/ban', async (req, res) => {
     const { actor, userId } = req.body;
 
     try {

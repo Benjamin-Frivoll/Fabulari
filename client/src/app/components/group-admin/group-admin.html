@@ -6,25 +6,35 @@
   @if (errorMessage) {
     <p class="error">{{ errorMessage }}</p>
   }
+  @if (successMessage) {
+    <p class="success">{{ successMessage }}</p>
+  }
 
   <div class="admin-body">
     <section class="members-panel">
       <h3>{{ group?.name }} - Members</h3>
       <ul>
-        @for (member of mockMembers; track member.id) {
+        @for (member of members; track member.id) {
           <li>
-            {{ member.name }}
+            {{ member.email }}
             @if (member.isAdmin) {
               <span class="admin-badge">ADMIN</span>
-              <button (click)="demote(member)">Demote</button>
-            } @else {
-              <button (click)="promote(member)">Promote</button>
             }
-            <button class="danger" (click)="ban(member)">Ban</button>
-            @if (!member.isAdmin) {
+
+            @if (member.id !== currentUser?.id) {
+              @if (member.isAdmin) {
+                <button (click)="demote(member)">Demote</button>
+              } @else {
+                <button (click)="promote(member)">Promote</button>
+              }
+              <button class="danger" (click)="ban(member)">Ban</button>
               <button (click)="kick(member)">Kick</button>
+            } @else {
+              <span class="you-tag">(you)</span>
             }
           </li>
+        } @empty {
+          <li class="empty">No members</li>
         }
       </ul>
     </section>
@@ -99,8 +109,13 @@
     <section class="banned-panel">
       <h3>Banned Users</h3>
       <ul>
-        @for (user of mockBannedUsers; track user.id) {
-          <li>{{ user.name }}</li>
+        @for (user of banned; track user.id) {
+          <li>
+            {{ user.email }}
+            <button (click)="unban(user)">Unban</button>
+          </li>
+        } @empty {
+          <li class="empty">No banned users</li>
         }
       </ul>
     </section>

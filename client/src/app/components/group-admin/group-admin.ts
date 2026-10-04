@@ -2,7 +2,7 @@ import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef }
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Auth, User } from '../../services/auth';
-import { Group, GroupData } from '../../services/group';
+import { Group, GroupData, GroupMember, BannedUser } from '../../services/group';
 import { ChannelRequest, ChannelRequestData } from '../../services/channel-request';
 import { GroupJoinRequest, GroupJoinRequestData } from '../../services/group-join-request';
 import { ChannelJoinRequest, ChannelJoinRequestData } from '../../services/channel-join-request';
@@ -32,27 +32,17 @@ export class GroupAdmin implements OnInit {
   groupName = '';
   groupDescription = '';
   groupAgeLimit = 0;
-  groupColourTheme = '#3366cc'
+  groupColourTheme = '#3366cc';
 
   //backend data
   channelRequests: ChannelRequestData[] = [];
   groupJoinRequests: GroupJoinRequestData[] = [];
   channelJoinRequests: ChannelJoinRequestData[] = [];
+  members: GroupMember[] = [];
+  banned: BannedUser[] = [];
 
   errorMessage = '';
-
-  //mock data
-  mockMembers = [
-    { id: '1', name: 'user3@test.no', isAdmin: false} ,
-    { id: '2', name: 'user66@test.no', isAdmin: true },
-    { id: '3', name: 'user17@test.no', isAdmin: false },
-    { id: '4', name: 'user19@test.no', isAdmin: false },
-  ];
-
-  mockBannedUsers = [
-    { id: '67', name: 'user67@test.no' },
-    { id: '69', name: 'user69@test.no' },
-  ];
+  successMessage = '';
 
   ngOnInit() {
     this.currentUser = this.authService.getCurrentUser();
@@ -71,7 +61,7 @@ export class GroupAdmin implements OnInit {
           this.groupName = group.name;
           this.groupDescription = group.description;
           this.groupAgeLimit = group.ageLimit;
-          this.groupColourTheme = group.colourTheme;
+          this.groupColourTheme = group.colourTheme || '#3366cc';
           this.cdr.markForCheck();
 
           //is current user a group admin?
@@ -80,6 +70,7 @@ export class GroupAdmin implements OnInit {
             return;
           }
 
+          this.loadMembers();
           this.loadChannelRequests();
           this.loadGroupJoinRequests();
           this.loadChannelJoinRequests();
@@ -87,6 +78,21 @@ export class GroupAdmin implements OnInit {
         error: (err) => this.showError(err)
       });
     }
+  }
+
+  loadMembers() {
+    if(!this.group) {
+      return;
+    }
+
+    this.groupService.getMembers(this.group.id, this.currentUser!.id).subscribe({
+      next: (res) => {
+        this.members = res.members;
+        this.banned = res.banned;
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.showError(err)
+    });
   }
 
   loadChannelRequests() {
@@ -110,7 +116,6 @@ export class GroupAdmin implements OnInit {
 
     this.groupJoinService.list(this.currentUser!.id, 'pending').subscribe({
       next: (requests) => {
-        // endpoint returns requests across every group we admin, so keep this group's
         this.groupJoinRequests = requests.filter(r => (r.groupId?.id || r.groupId) === this.group!.id);
         this.cdr.markForCheck();
       },
@@ -140,12 +145,6 @@ export class GroupAdmin implements OnInit {
   }
 
   rejectChannel(request: ChannelRequestData) {
-    const reason = prompt('Enter a reason for rejection');
-
-    if(!reason) {
-      return;
-    }
-
     this.channelRequestService.reject(request.id, this.currentUser!.id).subscribe({
       next: () => this.loadChannelRequests(),
       error: (err) => this.showError(err)
@@ -154,7 +153,7 @@ export class GroupAdmin implements OnInit {
 
   approveGroupJoin(request: GroupJoinRequestData) {
     this.groupJoinService.approve(request.id, this.currentUser!.id).subscribe({
-      next: () => this.loadGroupJoinRequests(),
+      next: () => { this.loadGroupJoinRequests(); this.loadMembers(); },
       error: (err) => this.showError(err)
     });
   }
@@ -180,25 +179,60 @@ export class GroupAdmin implements OnInit {
     });
   }
 
-  promote(member: { id: string, name: string, isAdmin: boolean }) {
-    member.isAdmin = true;
+  promote(member: GroupMember) {
+    this.groupService.promote(this.group!.id, this.currentUser!.id, member.id).subscribe({
+      next: () => { this.showSuccess(`${member.email} promoted to admin`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
   }
 
-  demote(member: { id: string, name: string, isAdmin: boolean }) {
-    member.isAdmin = false;
+  demote(member: GroupMember) {
+    this.groupService.demote(this.group!.id, this.currentUser!.id, member.id).subscribe({
+      next: () => { this.showSuccess(`${member.email} demoted to member`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
   }
 
-  ban(member: { id: string, name: string, isAdmin: boolean }) {
-    this.mockMembers = this.mockMembers.filter(m => m.id !== member.id);
-    this.mockBannedUsers.push({ id: member.id, name: member.name });
+  kick(member: GroupMember) {
+    this.groupService.kick(this.group!.id, this.currentUser!.id, member.id).subscribe({
+      next: () => { this.showSuccess(`${member.email} kicked from the group`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
   }
 
-  kick(member: { id: string, name: string, isAdmin: boolean }) {
-    this.mockMembers = this.mockMembers.filter(m => m.id !== member.id);
+  ban(member: GroupMember) {
+    this.groupService.ban(this.group!.id, this.currentUser!.id, member.id).subscribe({
+      next: () => { this.showSuccess(`${member.email} banned from the group`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  unban(user: BannedUser) {
+    this.groupService.unban(this.group!.id, this.currentUser!.id, user.id).subscribe({
+      next: () => { this.showSuccess(`${user.email} unbanned`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
   }
 
   saveSettings() {
-    alert('Group settings saved!')
+    if(!this.group) {
+      return;
+    }
+
+    this.groupService.updateSettings(this.group.id, this.currentUser!.id, {
+      name: this.groupName,
+      description: this.groupDescription,
+      ageLimit: this.groupAgeLimit,
+      colourTheme: this.groupColourTheme
+    }).subscribe({
+      next: (updated) => {
+        this.group = updated;
+        this.successMessage = 'Group settings saved';
+        this.cdr.markForCheck();
+        setTimeout(() => { this.successMessage = ''; this.cdr.markForCheck(); }, 2500);
+      },
+      error: (err) => this.showError(err)
+    });
   }
 
   private showError(err: any) {
@@ -209,5 +243,11 @@ export class GroupAdmin implements OnInit {
       this.errorMessage = '';
       this.cdr.markForCheck();
     }, 3000);
+  }
+
+  private showSuccess(msg: string) {
+    this.successMessage = msg;
+    this.cdr.markForCheck();
+    setTimeout(() => { this.successMessage = ''; this.cdr.markForCheck(); }, 2500);
   }
 }
