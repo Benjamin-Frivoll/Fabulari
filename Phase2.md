@@ -6,9 +6,15 @@
 
 ## 1. Overview
 
-This is a full-Stack real-time chat application using the MEAN stack with Socket.IO for real-time communication. Users can exchange text and image messages, and admin users can manage other users, groups and channels.
+Fabulari is a full-stack real-time chat application built on the MEAN stack (MongoDB, Express, Angular, Node.js) with Socket.IO for real-time messaging. Users register and log in, join groups and channels through an approval workflow, and chat in real time within channels they belong to.
 
-In Phase 1, I will focus on developing a good user interface, basic authentication and persistent storage of users, groups and channels to a server-side JSON file.
+In Phase 2 the application was taken from the Phase 1 UI scaffold to a working full-stack system:
+- The persistence layer was migrated from server-side JSON files to **MongoDB**, accessed through the **native MongoDB Node.js driver** (the assignment spec does not permit Mongoose).
+- A complete **request/approval workflow** backend was built for creating groups, creating channels, deleting groups, and for joining existing groups and channels, with super-admin and group-admin permission checks and audit logging.
+- The Phase 1 Angular admin panels were wired to the real backend.
+- **Real-time chat** was implemented with Socket.IO: channel rooms, live message delivery, join/leave presence notifications, and an admin badge on messages.
+- **Group administration** (promote, demote, kick, ban, unban, edit group settings) was implemented end to end.
+- Automated **unit, route, and end-to-end tests** were added (see Section 9).
 
 ## 2. Git Strategy
 
@@ -82,79 +88,113 @@ Commits are made frequently and in small logical increments, with each commit re
 
 ## 4. Data Structures
 
+Data is stored in MongoDB. Every document has a MongoDB `_id` (an ObjectId); API responses also expose it as a string `id` field for the Angular client. Documents carry `createdAt` / `updatedAt` timestamps (the audit log uses a single `timestamp` field instead, since entries are append-only). Fields that reference other documents (for example `author`, `requestedBy`, `groupId`) store ObjectIds and are resolved to the needed fields when returned to the client.
+
 **User**
 ```json
 {
-  "id": "string (unique)",
-  "email": "string (unique)",
+  "id": "string",
+  "email": "string (unique, lowercased)",
   "username": "string",
-  "password": "string",
+  "password": "string (bcrypt hash, never returned to the client)",
   "isSuperAdmin": "boolean",
-  "groups": ["groupId1", "groupId2"],
+  "groups": ["groupId"],
   "isBanned": "boolean"
 }
 ```
-A permanent ban is implemented as a soft delete: isBanned is set to true, the user's username and password are cleared, and the account is blocked from logging in. The email field is retained (but never displayed or reusable) so the system can prevent future registrations with that same email.
 
 **Group**
 ```json
 {
-  "id": "string (unique)",
+  "id": "string",
   "name": "string",
   "description": "string",
   "ageLimit": "number",
   "colourTheme": "string",
-  "channels": ["channelId1", "channelId2"],
-  "admins": ["userId1", "userId2"],
-  "members": ["memberId1", "memberId2"],
-  "bannedMembers": ["userId3"]
-}
-```
-
-**GroupRequest**
-```json
-{
-  "id": "string (unique)",
-  "groupName": "string",
-  "description": "string",
-  "ageLimit": "number",
-  "colourTheme": "string",
-  "requestedBy": "userId",
-  "status": "string (pending | approved | rejected)",
-  "reason": "string",
-  "approvedGroupId": "string (nullable, set when approved)"
-}
-```
-
-**GroupDeletionRequest**
-```json
-{
-  "id": "string (unique)",
-  "groupId": "string",
-  "requestedBy": "userId",
-  "status": "string (pending | approved | rejected)",
-  "reason": "string"
+  "channels": ["channelId"],
+  "admins": ["userId"],
+  "members": ["userId"],
+  "bannedMembers": ["userId"]
 }
 ```
 
 **Channel**
 ```json
 {
-  "id": "string (unique)",
+  "id": "string",
   "name": "string",
   "groupId": "string",
-  "members": ["userId1", "userId2"]
+  "members": ["userId"]
 }
 ```
 
-**ChannelRequest**
+**Message**
 ```json
 {
-  "id": "string (unique)",
+  "id": "string",
+  "channelId": "string",
+  "author": "userId",
+  "content": "string"
+}
+```
+
+**GroupRequest** (request to create a brand new group, approved by the Super Admin)
+```json
+{
+  "id": "string",
+  "groupName": "string",
+  "description": "string",
+  "ageLimit": "number",
+  "colourTheme": "string",
+  "requestedBy": "userId",
+  "status": "pending | approved | rejected",
+  "reason": "string",
+  "approvedGroupId": "string (nullable, set when approved)"
+}
+```
+
+**GroupDeletionRequest** (Group Admin requests deletion, approved by the Super Admin)
+```json
+{
+  "id": "string",
+  "groupId": "string",
+  "requestedBy": "userId",
+  "status": "pending | approved | rejected",
+  "reason": "string"
+}
+```
+
+**ChannelRequest** (propose a new channel in a group, approved by the Group Admin)
+```json
+{
+  "id": "string",
   "channelName": "string",
   "groupId": "string",
   "requestedBy": "userId",
-  "status": "string (pending | approved | rejected)",
+  "status": "pending | approved | rejected",
+  "reason": "string"
+}
+```
+
+**GroupJoinRequest** (request to join an existing group, approved by the Group Admin)
+```json
+{
+  "id": "string",
+  "groupId": "string",
+  "requestedBy": "userId",
+  "status": "pending | approved | rejected",
+  "reason": "string"
+}
+```
+
+**ChannelJoinRequest** (request to join an existing channel, approved by the Group Admin)
+```json
+{
+  "id": "string",
+  "channelId": "string",
+  "groupId": "string",
+  "requestedBy": "userId",
+  "status": "pending | approved | rejected",
   "reason": "string"
 }
 ```
@@ -162,15 +202,14 @@ A permanent ban is implemented as a soft delete: isBanned is set to true, the us
 **AuditLogEntry**
 ```json
 {
-  "id": "string (unique)",
-  "type": "string (e.g. 'group_created', 'user_banned', 'group_deleted')",
+  "id": "string",
+  "type": "string (e.g. 'group_request_approved', 'member_banned', 'group_deleted')",
   "actor": "userId",
-  "target": "string",
+  "target": "string (id of the affected group/channel/user, kept as a plain string so it can point at any entity type)",
   "details": "string",
   "timestamp": "ISO date string"
 }
 ```
-
 ## 5. Angular Architecture
 
 **Components**
