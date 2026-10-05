@@ -6,7 +6,7 @@ import { Auth, User } from '../../services/auth';
 import { Group, GroupData } from '../../services/group';
 import { Channel, ChannelData } from '../../services/channel';
 import { Message, MessageData } from '../../services/message';
-import { SocketService, Presence } from '../../services/socket';
+import { SocketService, Presence, RoomUser } from '../../services/socket';
 
 @Component({
   selector: 'app-chat-room',
@@ -36,12 +36,7 @@ export class ChatRoom implements OnInit, OnDestroy {
   messages: MessageData[] = [];
   notifications: { text: string; type: string }[] = [];
 
-  // STILL MOCK - a real online roster needs server-side room tracking
-  onlineUsers = [
-    { name: 'anna@test.com', isAdmin: false },
-    { name: 'casper@mock.com', isAdmin: true },
-    { name: 'you', isAdmin: false },
-  ];
+  onlineUsers: RoomUser[] = [];
 
   private subs: Subscription[] = [];
 
@@ -88,6 +83,16 @@ export class ChatRoom implements OnInit, OnDestroy {
       this.socketService.onError().subscribe(errMsg => {
         this.zone.run(() => {
           console.error('Socket error: ', errMsg);
+        });
+      })
+    );
+
+    // live roster of users currently in the channel
+    this.subs.push(
+      this.socketService.onRoomUsers().subscribe(users => {
+        this.zone.run(() => {
+          this.onlineUsers = users;
+          this.cdr.markForCheck();
         });
       })
     );

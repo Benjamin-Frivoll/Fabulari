@@ -71,13 +71,15 @@
     <aside class="right-sidebar">
       <h3>People / Member List</h3>
       <ul>
-        @for (user of onlineUsers; track user.name) {
+        @for (user of onlineUsers; track user.id) {
           <li>
             @if (user.isAdmin) {
               <span class="admin-badge">ADMIN</span>
             }
-            {{ user.name }}
+            {{ user.email }}
           </li>
+        } @empty {
+          <li class="empty">No one here yet</li>
         }
       </ul>
     </aside>

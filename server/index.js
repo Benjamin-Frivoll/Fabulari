@@ -51,6 +51,39 @@ async function userCanAccessChannel(channel, userId) {
     return !!(group && group.admins.some(a => a.toString() === userId));
 }
 
+// emit the current list of users in a channel's room to everyone in it
+async function emitRoomUsers(channelId) {
+    if(!channelId) {
+        return;
+    }
+
+    const sockets = await io.in(channelId).fetchSockets();
+    const byId = new Map();
+
+    for(const s of sockets) {
+        if(s.data.userId) {
+            byId.set(s.data.userId, { id: s.data.userId, email: s.data.email, username: s.data.username });
+        }
+    }
+
+    // flag which of them are admins of the parent group
+    let adminIds = [];
+    const cid = toObjectId(channelId);
+
+    if(cid) {
+        const channel = await getDb().collection('channels').findOne({ _id: cid });
+        if(channel) {
+            const group = await getDb().collection('groups').findOne({ _id: channel.groupId });
+            if(group) {
+                adminIds = group.admins.map(a => a.toString());
+            }
+        }
+    }
+
+    const users = [...byId.values()].map(u => ({ ...u, isAdmin: adminIds.includes(u.id) }));
+    io.to(channelId).emit('room-users', users);
+}
+
 // Socket auth middleware: runs once per connection, before any event handler,
 // resolving identity from the handshake so there's no 'identify' race.
 io.use(async (socket, next) => {
@@ -102,14 +135,16 @@ io.on('connection', (socket) => {
                 return socket.emit('error-message', 'You are not a member of this channel');
             }
 
-            // if switching channels, leave the previous one and announce it
-            if(socket.data.currentChannel && socket.data.currentChannel !== channelId) {
-                socket.leave(socket.data.currentChannel);
-                socket.to(socket.data.currentChannel).emit('presence', {
+            const previousChannel = socket.data.currentChannel;
+
+            if(previousChannel && previousChannel !== channelId) {
+                socket.leave(previousChannel);
+                socket.to(previousChannel).emit('presence', {
                     type: 'leave',
                     email: socket.data.email,
                     text: `${socket.data.email} left the chat`
                 });
+                await emitRoomUsers(previousChannel);
             }
 
             socket.join(channelId);
@@ -120,6 +155,8 @@ io.on('connection', (socket) => {
                 email: socket.data.email,
                 text: `${socket.data.email} joined the chat`
             });
+
+            await emitRoomUsers(channelId);
         } catch(err) {
             console.error('join-channel error: ', err);
             socket.emit('error-message', 'Server error joining channel');
@@ -188,7 +225,7 @@ io.on('connection', (socket) => {
     });
 
     // explicit leave
-    socket.on('leave-channel', (channelId) => {
+    socket.on('leave-channel', async (channelId) => {
         if(channelId) {
             socket.leave(channelId);
             socket.to(channelId).emit('presence', {
@@ -200,18 +237,23 @@ io.on('connection', (socket) => {
             if(socket.data.currentChannel === channelId) {
                 socket.data.currentChannel = null;
             }
+
+            await emitRoomUsers(channelId);
         }
     });
-
-    socket.on('disconnect', () => {
+    
+    socket.on('disconnect', async () => {
         console.log('Socket disconnected: ', socket.id);
 
-        if(socket.data.currentChannel && socket.data.email) {
-            socket.to(socket.data.currentChannel).emit('presence', {
+        const channelId = socket.data.currentChannel;
+
+        if(channelId && socket.data.email) {
+            socket.to(channelId).emit('presence', {
                 type: 'leave',
                 email: socket.data.email,
                 text: `${socket.data.email} left the chat`
             });
+            await emitRoomUsers(channelId);
         }
     });
 });
