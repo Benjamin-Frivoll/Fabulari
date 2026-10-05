@@ -32,6 +32,13 @@ export interface GroupMembersResponse {
     banned: BannedUser[];
 }
 
+export interface BannedSystemUser {
+    id: string;
+    email: string;
+    username: string;
+    groups: string[];
+}
+
 @Service()
 export class Group {
     private http = inject(HttpClient);
@@ -78,4 +85,8 @@ export class Group {
     unban(groupId: string, actor: string, userId: string): Observable<any> {
         return this.http.post(`${this.apiUrl}/groups/${groupId}/unban`, { actor, userId });
     }
+
+    getBannedUsers(actor: string): Observable<BannedSystemUser[]> {
+    return this.http.get<BannedSystemUser[]>(`${this.apiUrl}/banned-users?actor=${actor}`);
+}
 }

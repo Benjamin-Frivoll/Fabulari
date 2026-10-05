@@ -6,6 +6,7 @@ import { Auth, User } from '../../services/auth';
 import { GroupRequest, GroupRequestData } from '../../services/group-request';
 import { GroupDeletionRequest, GroupDeletionRequestData } from '../../services/group-deletion-request';
 import { AuditLog, AuditLogEntryData } from '../../services/audit.log';
+import { Group, BannedSystemUser } from '../../services/group';
 
 @Component({
   selector: 'app-super-admin',
@@ -22,6 +23,7 @@ export class SuperAdmin implements OnInit {
   private groupRequestService = inject(GroupRequest);
   private groupDeletionRequestService = inject(GroupDeletionRequest);
   private auditLogService = inject(AuditLog);
+  private groupService = inject(Group);
 
   currentUser: User | null = null;
   filterType = 'all';
@@ -33,11 +35,7 @@ export class SuperAdmin implements OnInit {
 
   errorMessage = '';
 
-  //mock data
-  mockBannedUsers = [
-    { id: '67', email: 'user67@test.com' },
-    { id: '69', email: 'user69@test.com' },
-  ];
+  bannedUsers: BannedSystemUser[] = [];
 
   ngOnInit() {
     this.currentUser = this.authService.getCurrentUser();
@@ -60,6 +58,7 @@ export class SuperAdmin implements OnInit {
     this.loadDeletionRequests();
     this.loadAuditLog();
     this.loadAuditLogTypes();
+    this.loadBannedUsers();
   }
 
   loadGroupRequests() {
@@ -100,6 +99,16 @@ export class SuperAdmin implements OnInit {
         this.auditTypesList = ['all', ...types];
         this.cdr.markForCheck();
       }
+    });
+  }
+
+  loadBannedUsers() {
+    this.groupService.getBannedUsers(this.currentUser!.id).subscribe({
+      next: (users) => {
+        this.bannedUsers = users;
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.showError(err)
     });
   }
 

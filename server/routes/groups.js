@@ -373,4 +373,56 @@ router.post('/groups/:id/unban', async (req, res) => {
     }
 });
 
+// GET /api/banned-users?actor=<userId>   collects all banned users
+router.get('/banned-users', async (req, res) => {
+    const { actor } = req.query;
+
+    const actorId = toObjectId(actor);
+    if(!actorId) {
+        return res.status(400).json({ error: 'Invalid or missing actor id' });
+    }
+
+    try {
+        const users = getDb().collection('users');
+        const groups = getDb().collection('groups');
+
+        const actorUser = await users.findOne({ _id: actorId });
+        if(!actorUser) {
+            return res.status(404).json({ error: 'Acting user not found' });
+        }
+        if(!actorUser.isSuperAdmin) {
+            return res.status(403).json({ error: 'Super-Admin permission required' });
+        }
+
+        // map each banned user id to the group names they are banned from
+        const groupsWithBans = await groups.find({ bannedMembers: { $exists: true, $ne: [] } }).toArray();
+
+        const bannedMap = new Map();
+        for(const g of groupsWithBans) {
+            for(const uid of (g.bannedMembers || [])) {
+                const key = uid.toString();
+                if(!bannedMap.has(key)) {
+                    bannedMap.set(key, []);
+                }
+                bannedMap.get(key).push(g.name);
+            }
+        }
+
+        const ids = [...bannedMap.keys()].map(id => toObjectId(id)).filter(Boolean);
+        const bannedDocs = await users.find({ _id: { $in: ids } }, { projection: { email: 1, username: 1 } }).toArray();
+
+        const result = bannedDocs.map(u => ({
+            id: u._id.toString(),
+            email: u.email,
+            username: u.username,
+            groups: bannedMap.get(u._id.toString()) || []
+        }));
+
+        res.json(result);
+    } catch(err) {
+        console.error('Get banned users error: ', err);
+        res.status(500).json({ error: 'Server error fetching banned users' });
+    }
+});
+
 module.exports = router;

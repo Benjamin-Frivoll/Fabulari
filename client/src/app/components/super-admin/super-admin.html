@@ -88,10 +88,16 @@
 
     <section class="banned-panel">
       <h3>Banned Users</h3>
-      <p><em>(Backend integration pending)</em></p>
       <ul>
-        @for (user of mockBannedUsers; track user.id) {
-          <li>{{ user.email }}</li>
+        @for (user of bannedUsers; track user.id) {
+          <li>
+            {{ user.email }}
+            @if (user.groups.length) {
+              <span class="banned-groups"> (banned from: {{ user.groups.join(', ') }})</span>
+            }
+          </li>
+        } @empty {
+          <li class="empty">No banned users</li>
         }
       </ul>
     </section>
