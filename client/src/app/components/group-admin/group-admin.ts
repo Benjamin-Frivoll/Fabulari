@@ -6,6 +6,7 @@ import { Group, GroupData, GroupMember, BannedUser } from '../../services/group'
 import { ChannelRequest, ChannelRequestData } from '../../services/channel-request';
 import { GroupJoinRequest, GroupJoinRequestData } from '../../services/group-join-request';
 import { ChannelJoinRequest, ChannelJoinRequestData } from '../../services/channel-join-request';
+import { GroupDeletionRequest } from '../../services/group-deletion-request';
 
 @Component({
   selector: 'app-group-admin',
@@ -24,6 +25,7 @@ export class GroupAdmin implements OnInit {
   private groupJoinService = inject(GroupJoinRequest);
   private channelJoinService = inject(ChannelJoinRequest);
   private cdr = inject(ChangeDetectorRef);
+  private groupDeletionService = inject(GroupDeletionRequest);
 
   currentUser: User | null = null;
   group: GroupData | null = null;
@@ -203,6 +205,23 @@ export class GroupAdmin implements OnInit {
   ban(member: GroupMember) {
     this.groupService.ban(this.group!.id, this.currentUser!.id, member.id).subscribe({
       next: () => { this.showSuccess(`${member.email} banned from the group`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  requestDeletion() {
+    if(!this.group) {
+      return;
+    }
+
+    if(!confirm(`Request deletion of "${this.group.name}"? A super admin must approve it.`)) {
+      return;
+    }
+
+    const reason = prompt('Reason for deletion (optional)') || '';
+
+    this.groupDeletionService.create(this.group.id, this.currentUser!.id, reason).subscribe({
+      next: () => this.showSuccess('Deletion request sent to super admin'),
       error: (err) => this.showError(err)
     });
   }
