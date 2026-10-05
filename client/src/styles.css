@@ -29,7 +29,12 @@ body {
   padding: 6px 14px;
   border-radius: 4px;
   cursor: pointer;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
 }
 
 .navbar a:hover, .navbar button:hover {

@@ -34,7 +34,7 @@
 }
 
 .left-sidebar ul li.selected {
-  background-color: #3b82f6;
+  background-color: var(--group-colour, #3b82f6);
 }
 
 .left-sidebar a {
@@ -63,10 +63,14 @@
   display: flex;
   flex-direction: column;
   padding: 16px;
+  background-color: #fafafa; /* fallback if color-mix is unsupported */
+  background-color: color-mix(in srgb, var(--group-colour, #3b82f6) 8%, white);
 }
 
 .chat-area h2 {
   margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--group-colour, #3b82f6);
 }
 
 .messages {
@@ -121,7 +125,7 @@
 }
 
 .message-input button {
-  background-color: #3b82f6;
+  background-color: var(--group-colour, #3b82f6);
   color: white;
   white-space: nowrap;
 }
