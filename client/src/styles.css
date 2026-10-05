@@ -134,3 +134,17 @@ ul {
   background-color: #fbbf24;
   color: #1a1a2e;
 }
+
+/*--------- navbar logo ------------*/
+.navbar-logo {
+  height: 40px;
+  width: auto;
+  vertical-align: middle;
+  margin-right: auto;   /* logo left, nav items right (when the navbar is flex) */
+}
+
+.auth-logo {
+  height: 72px;
+  width: auto;
+  margin-bottom: 20px;
+}
