@@ -1,22 +1,11 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
 import { SuperAdmin } from './super-admin';
+import { componentProviders } from '../../testing/test-setup';
 
 describe('SuperAdmin', () => {
-  let component: SuperAdmin;
-  let fixture: ComponentFixture<SuperAdmin>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [SuperAdmin],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(SuperAdmin);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
   it('should create', () => {
-    expect(component).toBeTruthy();
+    TestBed.configureTestingModule({ imports: [SuperAdmin], providers: componentProviders });
+    const fixture = TestBed.createComponent(SuperAdmin);
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

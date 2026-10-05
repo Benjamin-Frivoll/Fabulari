@@ -1,22 +1,11 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
 import { GroupCreate } from './group-create';
+import { componentProviders } from '../../testing/test-setup';
 
 describe('GroupCreate', () => {
-  let component: GroupCreate;
-  let fixture: ComponentFixture<GroupCreate>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [GroupCreate],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(GroupCreate);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
   it('should create', () => {
-    expect(component).toBeTruthy();
+    TestBed.configureTestingModule({ imports: [GroupCreate], providers: componentProviders });
+    const fixture = TestBed.createComponent(GroupCreate);
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

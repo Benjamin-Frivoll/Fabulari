@@ -1,22 +1,11 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
 import { ChatRoom } from './chat-room';
+import { componentProviders } from '../../testing/test-setup';
 
 describe('ChatRoom', () => {
-  let component: ChatRoom;
-  let fixture: ComponentFixture<ChatRoom>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ChatRoom],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ChatRoom);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
   it('should create', () => {
-    expect(component).toBeTruthy();
+    TestBed.configureTestingModule({ imports: [ChatRoom], providers: componentProviders });
+    const fixture = TestBed.createComponent(ChatRoom);
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });
