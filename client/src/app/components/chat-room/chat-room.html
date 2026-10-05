@@ -77,6 +77,9 @@
               <span class="admin-badge">ADMIN</span>
             }
             {{ user.email }}
+            @if (user.id !== currentUser?.id) {
+              <button class="report-btn" (click)="reportUser(user)">Report</button>
+            }
           </li>
         } @empty {
           <li class="empty">No one here yet</li>

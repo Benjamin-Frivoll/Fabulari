@@ -7,6 +7,7 @@ import { Group, GroupData } from '../../services/group';
 import { Channel, ChannelData } from '../../services/channel';
 import { Message, MessageData } from '../../services/message';
 import { SocketService, Presence, RoomUser } from '../../services/socket';
+import { UserReport } from '../../services/user-report';
 
 @Component({
   selector: 'app-chat-room',
@@ -26,6 +27,7 @@ export class ChatRoom implements OnInit, OnDestroy {
   private socketService = inject(SocketService);
   private cdr = inject(ChangeDetectorRef);
   private zone = inject(NgZone);
+  private reportService = inject(UserReport);
 
   currentUser: User | null = null;
   group: GroupData | null = null;
@@ -181,6 +183,26 @@ export class ChatRoom implements OnInit, OnDestroy {
   switchChannel(channel: ChannelData) {
     this.enterChannel(channel);
     this.router.navigate(['/dashboard/group', this.group?.id, 'channel', channel.id]);
+  }
+
+  // a regular member asks a group admin to ban or kick another member
+  reportUser(user: RoomUser) {
+    if(!this.group || !this.currentUser || user.id === this.currentUser.id) {
+      return;
+    }
+
+    const choice = prompt(`Report ${user.email} to a group admin. Type "ban" or "kick":`);
+
+    if(choice !== 'ban' && choice !== 'kick') {
+      return;
+    }
+
+    const reason = prompt('Reason (optional)') || '';
+
+    this.reportService.create(this.group.id, this.currentUser.id, user.id, choice, reason).subscribe({
+      next: () => alert('Report sent to the group admins'),
+      error: (err) => alert(err.error?.error || 'Could not send report')
+    });
   }
 
   isAdminAuthor(msg: MessageData): boolean {

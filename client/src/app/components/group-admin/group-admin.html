@@ -89,6 +89,25 @@
         }
       </ul>
 
+      <h3>User Reports</h3>
+      <ul>
+        @for (report of userReports; track report.id) {
+          <li>
+            <strong>{{ report.targetUser?.email || 'Unknown user' }}</strong>
+            <span class="report-action">{{ report.action }}</span>
+            <br />
+            reported by {{ report.reportedBy?.email || 'a member' }}
+            @if (report.reason) {
+              <p class="request-reason">{{ report.reason }}</p>
+            }
+            <button class="approve" (click)="approveReport(report)">Approve</button>
+            <button class="reject" (click)="rejectReport(report)">Reject</button>
+          </li>
+        } @empty {
+          <li class="empty">No user reports</li>
+        }
+      </ul>
+
       <h3>Group Settings</h3>
       <div class="settings-form">
         <label>Name</label>

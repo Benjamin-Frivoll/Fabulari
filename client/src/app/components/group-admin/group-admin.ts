@@ -7,6 +7,7 @@ import { ChannelRequest, ChannelRequestData } from '../../services/channel-reque
 import { GroupJoinRequest, GroupJoinRequestData } from '../../services/group-join-request';
 import { ChannelJoinRequest, ChannelJoinRequestData } from '../../services/channel-join-request';
 import { GroupDeletionRequest } from '../../services/group-deletion-request';
+import { UserReport, UserReportData } from '../../services/user-report';
 
 @Component({
   selector: 'app-group-admin',
@@ -26,6 +27,7 @@ export class GroupAdmin implements OnInit {
   private channelJoinService = inject(ChannelJoinRequest);
   private cdr = inject(ChangeDetectorRef);
   private groupDeletionService = inject(GroupDeletionRequest);
+  private reportService = inject(UserReport);
 
   currentUser: User | null = null;
   group: GroupData | null = null;
@@ -42,6 +44,7 @@ export class GroupAdmin implements OnInit {
   channelJoinRequests: ChannelJoinRequestData[] = [];
   members: GroupMember[] = [];
   banned: BannedUser[] = [];
+  userReports: UserReportData[] = [];
 
   errorMessage = '';
   successMessage = '';
@@ -76,6 +79,7 @@ export class GroupAdmin implements OnInit {
           this.loadChannelRequests();
           this.loadGroupJoinRequests();
           this.loadChannelJoinRequests();
+          this.loadUserReports();
         },
         error: (err) => this.showError(err)
       });
@@ -133,6 +137,20 @@ export class GroupAdmin implements OnInit {
     this.channelJoinService.list(this.currentUser!.id, this.group.id, 'pending').subscribe({
       next: (requests) => {
         this.channelJoinRequests = requests;
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  loadUserReports() {
+    if(!this.group) {
+      return;
+    }
+
+    this.reportService.list(this.currentUser!.id, this.group.id, 'pending').subscribe({
+      next: (reports) => {
+        this.userReports = reports;
         this.cdr.markForCheck();
       },
       error: (err) => this.showError(err)
@@ -205,6 +223,20 @@ export class GroupAdmin implements OnInit {
   ban(member: GroupMember) {
     this.groupService.ban(this.group!.id, this.currentUser!.id, member.id).subscribe({
       next: () => { this.showSuccess(`${member.email} banned from the group`); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  approveReport(report: UserReportData) {
+    this.reportService.approve(report.id, this.currentUser!.id).subscribe({
+      next: () => { this.showSuccess('Report approved'); this.loadUserReports(); this.loadMembers(); },
+      error: (err) => this.showError(err)
+    });
+  }
+
+  rejectReport(report: UserReportData) {
+    this.reportService.reject(report.id, this.currentUser!.id).subscribe({
+      next: () => { this.showSuccess('Report rejected'); this.loadUserReports(); },
       error: (err) => this.showError(err)
     });
   }
