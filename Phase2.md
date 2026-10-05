@@ -212,71 +212,160 @@ Data is stored in MongoDB. Every document has a MongoDB `_id` (an ObjectId); API
 ```
 ## 5. Angular Architecture
 
+The client is an Angular 22 standalone-component application using the new `@Service()` decorator and `inject()` function for dependency injection. Models are declared as TypeScript interfaces exported directly from their service files rather than separate model files.
+
 **Components**
-- `LoginComponent` - email/password authentication form
-- `RegisterComponent` - new account creation form
-- `DashboardComponent` - main view after login, layout differs by role
-- `ChatRoomComponent` - real time chat view, display chat, user list join/leave notification and admin badge where applicable
-- `GroupAdminComponent` - manages view for group admin: member list, channel requests group settings and banned users list
-- `SuperAdminComponent` - manages view for super admin: pending group creation requests, audit logs, permanently banned list
-- `GroupRequestComponent` - form for user to submit new group creation request
-- `ProfileComponent` - user account settings: view email, edit username, edit password, view/leave current group and channel memberships
+- `Login` - email/password authentication form
+- `Register` - new account creation form
+- `Dashboard` - main view after login: the user's groups, groups they can request to join, their own pending join requests, the channels of the selected group, and channel actions (enter chat / request to join)
+- `ChatRoom` - real-time chat view: message history, live messages, join/leave notifications, member list, and an ADMIN badge on admins' messages
+- `GroupAdmin` - group management for a Group Admin: member list with promote/demote/kick/ban, banned-user list with unban, group settings, and the three pending-request queues (group-join, channel-join, channel-create)
+- `SuperAdmin` - super-admin view: pending group-creation and group-deletion requests, and the audit log
+- `GroupCreate` - form to submit a new-group creation request
+- `Profile` - account settings (view email, edit username/password)
 
 **Services**
-- `AuthService` - handles login/logout, stores current user session
-- `UserService` - CRUD operations on users via the backend API
-- `GroupService` - CRUD operations on groups
-- `ChannelService` - CRUD operations on channels
-- `SocketService` - wraps socket.io connection, handles join/leave rooms, sending/receiving messages, and broadcasting join/leave events
-- `AuditService` - fetches and filters audit log entries
-
-**Models**
-- `user.model.ts`, `group.model.ts`, `channel.model.ts`, `group-request.model.ts`, `channel-request.model.ts`, `audit-log-entry.model.ts`, `group-deletion-request.model.ts` - Typescript interfaces matching the JSON data structure above
+- `Auth` - login, logout, register, and current-user session (stored in localStorage)
+- `Group` - groups, group members, group settings, and member management (promote/demote/kick/ban/unban)
+- `Channel` - channels for a group, and channel creation
+- `Message` - fetches channel message history over HTTP
+- `SocketService` - wraps the Socket.IO connection: connect/identify, join/leave a channel, send a message, and observable streams for incoming messages, presence events, and errors
+- `GroupRequest`, `GroupDeletionRequest`, `ChannelRequest`, `GroupJoinRequest`, `ChannelJoinRequest` - the five request/approval workflows (create/list/approve/reject)
+- `AuditLog` - fetches and filters audit log entries
 
 **Routes**
-- `/login` -> LoginComponent
-- `/register` -> RegisterComponent
-- `/dashboard` -> DashboardComponent (auth guard)
-- `/dashboard/group/:groupId/channel/:channelId` -> ChatRoomComponent(auth guard, group membership guard)
-- `/dashboard/group/:groupId/admin` -> GroupAdminComponent (auth guard, group admin guard)
-- `/dashboard/group-request` -> GroupRequestComponent (auth guard)
-- `/superadmin` -> SuperAdminComponent (auth guard, super admin guard)
-- `/profile` -> ProfileComponent (auth guard) 
+- `/login` -> Login
+- `/register` -> Register
+- `/dashboard` -> Dashboard
+- `/group-create` -> GroupCreate
+- `/dashboard/group/:groupId/channel/:channelId` -> ChatRoom
+- `/dashboard/group/:groupId/admin` -> GroupAdmin
+- `/superadmin` -> SuperAdmin
+- `/profile` -> Profile
+- `''` redirects to `/login`; any unknown path (`**`) also redirects to `/login`
+
+Access control is enforced primarily on the server. On the client, each protected component checks the current user on load (redirecting to `/login` if absent, and the admin views redirect away a user who is not an admin of that group / not the super admin).
 
 ## 6. Server Endpoints
 
-| Method |	Route |	Description |
-|--------|-------|--------------|
-| GET | /api/users | View all accounts |
-| POST |	/api/register |	Create a new user account |
-| POST |	/api/login |	Authenticate user by email/password, return user object/session |
-| GET |	/api/users/:id |	Get a single user's profile |
-| PUT |	/api/users/:id	| Update a user's own profile (username, password) |
-| DELETE |	/api/users/:id |	Super Admin permanently bans a user via soft delete — sets isBanned to true, clears username/password, blocks login (requires prior ban request) |
-| POST |	/api/users/:id/ban-request |	Group Admin submits a request to Super Admin to permanently ban a user |
-| GET |	/api/groups	| Get all groups |
-| GET |	/api/groups/:id	| Get a single group's details |
-| PUT	| /api/groups/:id	| Group Admin updates group settings (name, description, age limit, colour) |
-| POST	| /api/groups/:id/join |	User requests to join a group (age-checked) |
-| POST	| /api/groups/:id/leave	| User leaves a group (blocked if sole admin) |
-| PUT	| /api/groups/:id/members/:userId/promote |	Group Admin promotes a member to admin |
-| PUT	| /api/groups/:id/members/:userId/demote	| Group Admin demotes another admin |
-| POST	| /api/groups/:id/members/:userId/ban	| Group Admin bans a user from this specific group |
-| POST	| /api/groups/:id/members/:userId/kick	| Group Admin removes a member without banning |
-| POST	| /api/group-requests	| User submits a request to create a new group |
-| GET	| /api/group-requests	| Super Admin views all pending group requests |
-| PUT	| /api/group-requests/:id |	Super Admin approves/rejects a group request |
-| GET	| /api/channels?groupId=:id	| Get all channels for a given group |
-| PUT	| /api/channels/:id	| Group Admin edits/renames a channel |
-| POST	| /api/channels/:id/leave |	User leaves a channel |
-| POST	| /api/channel-requests |	User proposes a new channel |
-| GET	| /api/channel-requests |	Group Admin views channel requests for their group |
-| PUT	| /api/channel-requests/:id |	Group Admin approves/rejects a channel request (reason required if rejected) |
-| GET	| /api/audit-log |	Super Admin fetches audit log entries (filterable by type, sorted by date) |
-| POST | /api/groups/:id/delete-request | Group Admin requests deletion of their group |
-| PUT | /api/group-deletion-requests/:id | Super Admin approves/rejects a group deletion request |
+The Express API is mounted under `/api`. Because this phase does not implement token/session authentication, sensitive endpoints follow a "trusted actor" pattern: the client sends the acting user's id (as `actor` in the body or query), and the server looks that user up and checks their role/permissions before acting. This is a known limitation, documented in Section 8.
 
-## 7. Design Documents / Storyboards
+**Authentication**
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | /api/register | Create a user account (email + password); password is bcrypt-hashed and never returned |
+| POST | /api/login | Authenticate by email/password; returns the user object |
+| PUT | /api/users/:id | Update a user's own profile (username and/or password) |
+
+**Groups and membership**
+| Method | Route | Description |
+|--------|-------|-------------|
+| GET | /api/groups | List all groups |
+| GET | /api/groups/:id | Get a single group |
+| POST | /api/groups | Super Admin creates a group directly |
+| GET | /api/groups/:id/members | Group Admin: member list (with per-group admin flag) and banned-user list, resolved to emails |
+| PATCH | /api/groups/:id | Group Admin updates group settings (name, description, age limit, colour) |
+| POST | /api/groups/:id/promote | Group Admin promotes a member to admin |
+| POST | /api/groups/:id/demote | Group Admin demotes an admin (the group must keep at least one admin) |
+| POST | /api/groups/:id/kick | Group Admin removes a member (also removed from the group's channels) |
+| POST | /api/groups/:id/ban | Group Admin bans a member from this group |
+| POST | /api/groups/:id/unban | Group Admin lifts a group ban |
+
+**Channels and messages**
+| Method | Route | Description |
+|--------|-------|-------------|
+| GET | /api/channels?groupId=:id | List channels in a group |
+| POST | /api/channels | Group Admin creates a channel directly |
+| GET | /api/messages?channelId=:id&actor=:userId | Message history for a channel (channel member or group admin only) |
+
+**Request / approval workflows**
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | /api/group-requests | User requests the creation of a new group |
+| GET | /api/group-requests | List group-creation requests (Super Admin: all; user: own) |
+| PATCH | /api/group-requests/:id/approve | Super Admin approves, creating the group |
+| PATCH | /api/group-requests/:id/reject | Super Admin rejects |
+| POST | /api/group-deletion-requests | Group Admin requests deletion of their group |
+| GET | /api/group-deletion-requests | List deletion requests |
+| PATCH | /api/group-deletion-requests/:id/approve | Super Admin approves; cascades deletion of channels, pending requests, and memberships |
+| PATCH | /api/group-deletion-requests/:id/reject | Super Admin rejects |
+| POST | /api/channel-requests | Group member proposes a new channel |
+| GET | /api/channel-requests | List channel-creation requests (admins see their groups') |
+| PATCH | /api/channel-requests/:id/approve | Group Admin approves, creating the channel |
+| PATCH | /api/channel-requests/:id/reject | Group Admin rejects |
+| POST | /api/group-join-requests | A non-member requests to join an existing group |
+| GET | /api/group-join-requests | List group-join requests |
+| PATCH | /api/group-join-requests/:id/approve | Group Admin approves, adding the user to the group |
+| PATCH | /api/group-join-requests/:id/reject | Group Admin rejects |
+| POST | /api/channel-join-requests | A group member requests to join an existing channel |
+| GET | /api/channel-join-requests | List channel-join requests |
+| PATCH | /api/channel-join-requests/:id/approve | Group Admin approves, adding the user to the channel |
+| PATCH | /api/channel-join-requests/:id/reject | Group Admin rejects |
+
+**Audit log**
+| Method | Route | Description |
+|--------|-------|-------------|
+| GET | /api/audit-log | Super Admin fetches audit entries (filterable by type, sorted newest first) |
+| GET | /api/audit-log/types | Distinct entry types, for the filter dropdown |
+
+### 6.1 Socket.IO events
+
+Real-time chat runs over Socket.IO on the same HTTP server. Identity is established once, in a connection middleware: the client sends its user id in the connection handshake (`auth.userId`), and the server resolves the user and attaches it to the socket before any event is handled, which avoids a race between identifying and the first action.
+
+| Direction | Event | Purpose |
+|-----------|-------|---------|
+| client -> server | join-channel | Join a channel's room (server verifies channel membership or group-admin access) |
+| client -> server | send-message | Persist a message and broadcast it (`{ channelId, content }`) |
+| client -> server | leave-channel | Leave a channel's room |
+| server -> room | new-message | A new message, delivered to everyone in the room (sender included) |
+| server -> room | presence | Join/leave notification text for the other members of the room |
+| server -> client | error-message | A problem with the last action (e.g. not a channel member) |
+
+## 7. Key Architecture Decisions
+
+**MongoDB via the native driver.** Persistence uses MongoDB accessed through the official `mongodb` Node.js driver. The data layer exposes a single shared connection (`connectDB` / `getDb`), and small helpers handle the things an ODM would normally provide: casting string ids to ObjectIds, adding a string `id` alongside `_id` for the client, and resolving referenced documents (the equivalent of a populate) for list responses.
+
+**Trusted-actor authorization (known limitation).** This phase does not implement JWT or session authentication. Instead, the client sends the acting user's id with sensitive requests and the server verifies that user's role and permissions server-side on every such endpoint. This keeps the permission logic real and centralized, but it trusts the client's claimed identity, so it is not secure against a malicious client. Proper authentication is the natural next step.
+
+**Two-tier membership.** Access is gated at two levels. A user must be an approved member of a group before they can request to join a channel within it, and must be an approved channel member (or the group's admin) before they can read or post in that channel. This is enforced on both the REST endpoints and the Socket.IO handlers (defense in depth).
+
+**Defense in depth and auditing.** Every sensitive action re-checks permissions on the server regardless of what the UI allows, and group/channel/request lifecycle actions are written to an append-only audit log that the Super Admin can review and filter.
+
+## 8. Testing
+
+The application is tested at three levels: backend route (integration) tests, frontend unit tests, and an end-to-end test driving the real browser against the full stack.
+
+### 8.1 Methodology
+
+**Backend route tests** use Vitest with `supertest` to fire real HTTP requests at the Express app, and `mongodb-memory-server` to run each test against a throwaway in-memory MongoDB. The app is refactored so `index.js` exports the Express app and only binds a port when run directly, which lets the tests import the app without starting a live server. Each test seeds the preconditions it needs (users, groups, channels) directly in the in-memory database, exercises the real endpoint over HTTP, and asserts on both the response and the resulting database state. The database is wiped between tests so each one is independent.
+
+**Frontend unit tests** use Vitest with the Angular `TestBed`. Every service and every component has at least a creation test verifying it constructs with its dependencies wired (via `provideHttpClient` / `provideHttpClientTesting`, a router, and a stub `ActivatedRoute`); the `Auth` service additionally has an HTTP test asserting it calls the correct endpoint.
+
+**End-to-end testing** uses Cypress. One happy-path spec registers a new user, follows the redirect to the login page, logs in, and asserts the dashboard loads with its real data. This runs against the real Angular app, Express API, and MongoDB together.
+
+### 8.2 Test coverage
+
+| Area | Framework | Files | Tests | What is verified |
+|------|-----------|-------|-------|------------------|
+| Auth routes | Vitest + supertest | auth.test.js | 4 | Register (incl. email lowercasing, no password returned, duplicate rejected), login success and wrong-password rejection |
+| Group routes | Vitest + supertest | groups.test.js | 7 | List, 404 on missing, super-admin create, non-admin rejected, member list with admin flag, promote, last-admin demote guard |
+| Channel routes | Vitest + supertest | channels.test.js | 3 | List by group, admin creates channel, non-admin rejected |
+| Message routes | Vitest + supertest | messages.test.js | 3 | Member access returns history, non-member rejected, missing params rejected |
+| Group-create requests | Vitest + supertest | groupRequests.test.js | 3 | Create pending, super-admin approve creates group + member, non-super approve rejected |
+| Channel-create requests | Vitest + supertest | channelRequests.test.js | 3 | Member creates pending, admin approve creates channel, non-admin approve rejected |
+| Group-deletion requests | Vitest + supertest | groupDeletionRequest.test.js | 2 | Admin requests deletion, super-admin approve cascades (group + channels removed) |
+| Group-join requests | Vitest + supertest | groupJoinRequests.test.js | 3 | Non-member requests, existing member rejected, admin approve adds member |
+| Channel-join requests | Vitest + supertest | channelJoinRequests.test.js | 3 | Member requests, non-group-member blocked (two-tier gate), admin approve adds channel member |
+| Audit log | Vitest + supertest | auditLog.test.js | 2 | Regular user denied, super-admin receives the log |
+| Angular services | Vitest + TestBed | *.spec.ts (11 services) | 12 | Each service constructs; Auth also verifies its login HTTP call |
+| Angular components | Vitest + TestBed | *.spec.ts (9 components + App) | 10 | Each component constructs with its dependencies |
+| End-to-end | Cypress | auth.cy.ts | 1 | Register -> redirect to login -> login -> dashboard loads |
+
+Backend: 33 tests across 10 route modules. Frontend: 22 unit tests. End-to-end: 1 full-stack flow.
+
+Backend tests run with `npm test` in `server/`; frontend unit tests with `npm test` in `client/`; the Cypress e2e with `npm run e2e` (with the app and API running).
+
+## 9. Design Documents / Storyboards
 
 ### Chat Room View
 ![Chat room wireframe](./design-docs/chatroom-wireframe.png)
