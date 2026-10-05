@@ -13,6 +13,10 @@
   border-right: none;
 }
 
+.superadmin-label {
+  margin-right: 1%;
+}
+
 .requests-panel h3, .audit-panel h3, .banned-panel h3 {
   font-size: 14px;
   text-transform: uppercase;
