@@ -19,7 +19,8 @@ const app = express();
 const server = http.createServer(app);
 
 const io = new Server(server, {
-    cors: { origin: '*' }
+    cors: { origin: '*' },
+    maxHttpBufferSize: 5e6   // allow larger payloads
 });
 
 app.use(cors());
@@ -126,7 +127,7 @@ io.on('connection', (socket) => {
     });
 
     // send a message to a channel
-    socket.on('send-message', async ({ channelId, content }) => {
+    socket.on('send-message', async ({ channelId, content, imageData }) => {
         try {
             const cid = toObjectId(channelId);
 
@@ -134,7 +135,11 @@ io.on('connection', (socket) => {
                 return socket.emit('error-message', 'Invalid channel id');
             }
 
-            if(!content || typeof content !== 'string' || !content.trim()) {
+            const text = typeof content === 'string' ? content.trim() : '';
+            const image = typeof imageData === 'string' ? imageData : '';
+
+            // a message must have text, an image, or both
+            if(!text && !image) {
                 return socket.emit('error-message', 'Message cannot be empty');
             }
 
@@ -151,7 +156,8 @@ io.on('connection', (socket) => {
             const message = {
                 channelId: cid,
                 author: toObjectId(socket.data.userId),
-                content: content.trim(),
+                content: text,
+                imageData: image,
                 createdAt: new Date(),
                 updatedAt: new Date()
             };
@@ -163,7 +169,8 @@ io.on('connection', (socket) => {
                 id: message._id.toString(),
                 _id: message._id.toString(),
                 channelId: cid.toString(),
-                content: message.content,
+                content: text,
+                imageData: image,
                 createdAt: message.createdAt.toISOString(),
                 author: {
                     id: socket.data.userId,

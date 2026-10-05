@@ -5,8 +5,9 @@ import { Observable } from 'rxjs';
 export interface MessageData {
     id: string;
     channelId: string;
-    author: { id: string; email: string; username: string; };
+    author: { id: string; email: string; username: string };
     content: string;
+    imageData?: string;
     createdAt: string;
 }
 

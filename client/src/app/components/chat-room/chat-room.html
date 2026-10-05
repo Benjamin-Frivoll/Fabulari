@@ -40,7 +40,12 @@
             <div class="message">
               <span class="role-tag">{{ isAdminAuthor(msg) ? 'ADMIN' : 'USER' }}</span>
               <strong>{{ msg.author.email }}</strong>
-              <p>{{ msg.content }}</p>
+              @if (msg.content) {
+                <p>{{ msg.content }}</p>
+              }
+              @if (msg.imageData) {
+                <img [src]="msg.imageData" class="message-image" alt="image" />
+              }
             </div>
           }
         </div>
@@ -52,6 +57,10 @@
             [(ngModel)]="messageText"
             (keyup.enter)="sendMessage()"
           />
+          <label class="attach-btn">
+            Image
+            <input type="file" accept="image/*" (change)="onImageSelected($event)" hidden />
+          </label>
           <button (click)="sendMessage()">Send</button>
         </div>
       } @else {

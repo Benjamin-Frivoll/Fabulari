@@ -147,3 +147,21 @@
   font-size: 13px;
   border-bottom: 1px solid #f3f4f6;
 }
+
+.message-image {
+  max-width: 240px;
+  max-height: 240px;
+  border-radius: 8px;
+  display: block;
+  margin-top: 6px;
+}
+
+.attach-btn {
+  cursor: pointer;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #f3f3f3;
+}

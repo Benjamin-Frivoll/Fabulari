@@ -140,6 +140,39 @@ export class ChatRoom implements OnInit, OnDestroy {
     this.messageText = '';
   }
 
+    onImageSelected(event: Event) {
+    if(!this.channel) {
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files[0];
+
+    if(!file) {
+      return;
+    }
+
+    if(!file.type.startsWith('image/')) {
+      alert('Only image files can be sent');
+      input.value = '';
+      return;
+    }
+
+    // cap at ~2MB so the base64 payload stays under the socket limit
+    if(file.size > 2 * 1024 * 1024) {
+      alert('Image is too large (max 2 MB)');
+      input.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.socketService.sendMessage(this.channel!.id, '', reader.result as string);
+      input.value = '';   // reset so the same file can be picked again
+    };
+    reader.readAsDataURL(file);
+  }
+
   switchChannel(channel: ChannelData) {
     this.enterChannel(channel);
     this.router.navigate(['/dashboard/group', this.group?.id, 'channel', channel.id]);

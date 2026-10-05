@@ -7,6 +7,7 @@ export interface ChatMessage {
     channelId: string;
     author: { id: string; email: string; username: string };
     content: string;
+    imageData?: string;
     createdAt: string;
 }
 
@@ -50,8 +51,8 @@ export class SocketService {
         this.socket?.emit('leave-channel', channelId);
     }
 
-    sendMessage(channelId: string, content: string): void {
-        this.socket?.emit('send-message', { channelId, content });
+    sendMessage(channelId: string, content: string, imageData?: string): void {
+        this.socket?.emit('send-message', { channelId, content, imageData: imageData || '' });
     }
 
     onNewMessage(): Observable<ChatMessage> {
