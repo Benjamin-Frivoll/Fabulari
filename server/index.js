@@ -211,6 +211,15 @@ io.on('connection', (socket) => {
 
 const PORT = 3000;
 
-connectDB().then(() => {
-    server.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
-});
+if(require.main === module) {
+    connectDB()
+        .then(() => {
+            server.listen(PORT, () => { console.log(`Server running at port ${PORT}`) });
+        })
+        .catch(err => {
+            console.error('MongoDB connection error: ', err);
+            process.exit(1);
+        });
+}
+
+module.exports = { app, server };

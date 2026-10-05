@@ -42,7 +42,7 @@ router.post('/channel-join-requests', async (req, res) => {
             return res.status(403).json({ error: 'You must be a memeber of the group before joining its channel(s)' });
         }
 
-        if(!channel.members.some(m => m.toString === requestedBy)) {
+        if(channel.members.some(m => m.toString() === requestedBy)) {
             return res.status(409).json({ error: 'You are already a memeber of this channel' });
         }
 
