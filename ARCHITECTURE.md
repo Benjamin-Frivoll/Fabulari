@@ -1,6 +1,4 @@
-# Phase 2
-
-**Name:** Benjamin Sundell Frivoll
+# Fabulari: Technical Documentation
 
 ## 1. Overview
 
@@ -133,9 +131,11 @@ Data is stored in MongoDB. Every document has a MongoDB `_id` (an ObjectId); API
   "id": "string",
   "channelId": "string",
   "author": "userId",
-  "content": "string"
+  "content": "string",
+  "imageData": "string (optional; empty string when the message is text only)"
 }
 ```
+A message must carry text, an image, or both.
 
 **GroupRequest** (request to create a brand new group, approved by the Super Admin)
 ```json
@@ -232,6 +232,7 @@ The client is an Angular 22 standalone-component application using the new `@Ser
 - `SocketService` - wraps the Socket.IO connection: connect/identify, join/leave a channel, send a message, and observable streams for incoming messages, presence events, and errors
 - `GroupRequest`, `GroupDeletionRequest`, `ChannelRequest`, `GroupJoinRequest`, `ChannelJoinRequest` - the five request/approval workflows (create/list/approve/reject)
 - `AuditLog` - fetches and filters audit log entries
+- `UserReport` - member-to-member reports requesting a kick or ban (create/list/approve/reject)
 
 **Routes**
 - `/login` -> Login
@@ -315,7 +316,7 @@ Real-time chat runs over Socket.IO on the same HTTP server. Identity is establis
 | Direction | Event | Purpose |
 |-----------|-------|---------|
 | client -> server | join-channel | Join a channel's room (server verifies channel membership or group-admin access) |
-| client -> server | send-message | Persist a message and broadcast it (`{ channelId, content }`) |
+| client -> server | send-message | Persist a message and broadcast it (`{ channelId, content, imageData }`) |
 | client -> server | leave-channel | Leave a channel's room |
 | server -> room | new-message | A new message, delivered to everyone in the room (sender included) |
 | server -> room | presence | Join/leave notification text for the other members of the room |
@@ -330,6 +331,10 @@ Real-time chat runs over Socket.IO on the same HTTP server. Identity is establis
 **Two-tier membership.** Access is gated at two levels. A user must be an approved member of a group before they can request to join a channel within it, and must be an approved channel member (or the group's admin) before they can read or post in that channel. This is enforced on both the REST endpoints and the Socket.IO handlers (defense in depth).
 
 **Defense in depth and auditing.** Every sensitive action re-checks permissions on the server regardless of what the UI allows, and group/channel/request lifecycle actions are written to an append-only audit log that the Super Admin can review and filter.
+
+**Images are carried on the message, not uploaded separately.** There is no upload endpoint and no file storage. An image is passed as a string on the `send-message` socket event and persisted on the message document itself, and a
+message is valid if it has text, an image, or both. This keeps the data path simple with no storage layer to configure, at the cost of bounded image size and heavier history responses, since image bytes come back with every fetch. Object
+storage with a URL reference on the message would be the production approach.
 
 ## 8. Testing
 
