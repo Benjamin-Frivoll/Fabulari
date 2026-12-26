@@ -1,8 +1,6 @@
 # Phase 2
 
 **Name:** Benjamin Sundell Frivoll
-**Snumber:** s5491845
-**Workshop time:** Thursday 11:00 AM - 12:50 PM
 
 ## 1. Overview
 
