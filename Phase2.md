@@ -12,13 +12,13 @@ In Phase 2 the application was taken from the Phase 1 UI scaffold to a working f
 - The Phase 1 Angular admin panels were wired to the real backend.
 - **Real-time chat** was implemented with Socket.IO: channel rooms, live message delivery, join/leave presence notifications, and an admin badge on messages.
 - **Group administration** (promote, demote, kick, ban, unban, edit group settings) was implemented end to end.
-- Automated **unit, route, and end-to-end tests** were added (see Section 9).
+- Automated **unit, route, and end-to-end tests** were added (see Section 8).
 
 ## 2. Git Strategy
 
-This project uses a trunk-based workflow, with all development committed directly to the 'main' branch. Since this is a solo project with no parallel workstreams or code reviews to coordinate, feature branches would add overhead without providing meaningful isolation. Working on 'main' keeps the history linear and easy to follow, which suits a single-developer assignments.
+This project uses a trunk-based workflow, with all development committed directly to the `main` branch. Since this is a solo project with no parallel workstreams or code reviews to coordinate, feature branches would add overhead without providing meaningful isolation. Working on 'main' keeps the history linear and easy to follow, which suits a single-developer assignment.
 
-Commits are made frequently and in small logical increments, with each commit representing one self-contained, working change (for example, adding a single schema, migrating one route file, or wiring up a connection). This makes it straightforward to trace when a specific feature or bug was introduced, keeps individual diffs small enough to review at a glance, and produces a granular history that clearly documents the development process. To mark milestones between assignment phases, annotated Git tags are used (for example, 'phase1-submission') rather than long-lived branches, and a Git worktree is used to keep a working copy of the Phase 1 submission on disk alongside continued Phase 2 development.
+Commits are made frequently and in small logical increments, with each commit representing one self-contained, working change (for example, adding a single schema, migrating one route file, or wiring up a connection). This makes it straightforward to trace when a specific feature or bug was introduced, keeps individual diffs small enough to review at a glance, and produces a granular history that clearly documents the development process. To mark milestones between assignment phases, annotated Git tags are used (for example, `phase1-submission`) rather than long-lived branches, and a Git worktree is used to keep a working copy of the Phase 1 submission on disk alongside continued Phase 2 development.
 
 ## 3. Functional Requirements
 
@@ -77,6 +77,7 @@ Commits are made frequently and in small logical increments, with each commit re
 | FR34 | A Group Admin is visibly indicated as Admin while chatting in their group |
 
 ### 3.5 Moderation and Audit
+
 | ID | Requirement |
 | ---- | ------------- |
 | FR35 | Super Admin cannot ban a user directly without a prior report/request |
@@ -208,6 +209,7 @@ Data is stored in MongoDB. Every document has a MongoDB `_id` (an ObjectId); API
   "timestamp": "ISO date string"
 }
 ```
+
 ## 5. Angular Architecture
 
 The client is an Angular 22 standalone-component application using the new `@Service()` decorator and `inject()` function for dependency injection. Models are declared as TypeScript interfaces exported directly from their service files rather than separate model files.
@@ -246,7 +248,7 @@ Access control is enforced primarily on the server. On the client, each protecte
 
 ## 6. Server Endpoints
 
-The Express API is mounted under `/api`. Because this phase does not implement token/session authentication, sensitive endpoints follow a "trusted actor" pattern: the client sends the acting user's id (as `actor` in the body or query), and the server looks that user up and checks their role/permissions before acting. This is a known limitation, documented in Section 8.
+The Express API is mounted under `/api`. Because this phase does not implement token/session authentication, sensitive endpoints follow a "trusted actor" pattern: the client sends the acting user's id (as `actor` in the body or query), and the server looks that user up and checks their role/permissions before acting. This is a known limitation, documented in Section 7.
 
 **Authentication**
 | Method | Route | Description |
@@ -385,7 +387,7 @@ Clicking a rejected request's status reveals the rejection reason.
 ### Group Admin View
 ![Group admin wireframe](./design-docs/group-admin-wireframe.png)
 
-Clicking reject will prompt a window where you need to formulate a reason for rejecting
+Rejecting a request opens a dialog that requires a reason.
 
 ### Super Admin View
 ![Super admin wireframe](./design-docs/superadmin-wireframe.png)
@@ -393,9 +395,5 @@ Clicking reject will prompt a window where you need to formulate a reason for re
 ### User Settings View
 ![Settings wireframe](./design-docs/settings-wireframe.png)
 
-If user tries to leave a group he/she is the only admin in he will get his request to leave automatically rejected. 
+If user tries to leave a group he/she is the only admin in he/she will get his request to leave automatically rejected. 
 Also leaving a group will remove the user from channels which were in that group.
-
-
-
-
